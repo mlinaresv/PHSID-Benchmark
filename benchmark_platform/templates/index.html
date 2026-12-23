@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PHS-ID</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+ 
+ 
+<div class="frame">
+ 
+  <!-- ==== HEADER ==== -->
+  <header class="frame__header">
+    <div class="eyebrow">BENCHMARK PLATFORM</div>
+    <h1>Port-Hamiltonian System Identification</h1>
+    <p class="subtitle">Point it at a training script, a hyperparameter file and a dataset, then run it.</p>
+  </header>
+ 
+ 
+  <main class="panel">
+ 
+    <!-- ==== TAB BUTTONS ==== -->
+    <div class="tabbar" role="tablist">
+      <button type="button" class="tabbar__btn" id="tab-btn-run" role="tab" aria-selected="true" aria-controls="tab-run">Run</button>
+      <button type="button" class="tabbar__btn" id="tab-btn-metric" role="tab" aria-selected="false" aria-controls="tab-metric">Benchmark metric</button>
+    </div>
+ 
+    <!-- ==== TAB: RUN ==== -->
+    <div class="tabpanel is-active" id="tab-run" role="tabpanel" aria-labelledby="tab-btn-run">
+      <form id="run-form" class="panel__form">
+        <!-- ==== Training script (local file, uploaded on submit) ==== -->
+        <div class="field">
+          <label for="train_script">Training script</label>
+          <div class="input-row">
+            <input
+              type="text"
+              id="train_script"
+              name="train_script"
+              class="mono"
+              placeholder="Select a .py file from your machine..."
+              autocomplete="off"
+              required
+              readonly
+            >
+            <button type="button" class="browse-btn" id="file-picker-btn">Browse</button>
+          </div>
+          <span class="hint">Select a Python training script from your local machine. The file will be sent to the server. It must define <code>train(train_data, hparams)</code>.</span>
+        </div>
+ 
+        <!-- ==== Hyperparameters (local YAML file, uploaded on submit) ==== -->
+        <div class="field">
+          <label for="hparams">Hyperparameters</label>
+          <div class="input-row">
+            <input
+              type="text"
+              id="hparams"
+              name="hparams"
+              class="mono"
+              placeholder="Select a .yaml / .yml file from your machine..."
+              autocomplete="off"
+              required
+              readonly
+            >
+            <button type="button" class="browse-btn" id="hparams-picker-btn">Browse</button>
+          </div>
+          <span class="hint">YAML file with the hyperparameters used during training. It is passed to <code>train()</code> as a dictionary.</span>
+        </div>
+ 
+        <!-- ==== System (options are filled in from /systems) ====-->
+        <div class="field">
+          <label for="train_data_path">System</label>
+          <div class="input-row">
+            <select id="train_data_path" name="train_data_path" class="mono">
+              <option value="" disabled selected>-- Select a system --</option>
+            </select>
+            <button type="button" class="browse-btn" id="download-data-btn" disabled>Download</button>
+          </div>
+          <span class="hint">Choose a system. The corresponding dataset path on the server will be used automatically. Use "Download" to save that system's dataset to your machine.</span>
+        </div>
+ 
+        <!-- ==== Track ==== -->
+        <div class="field">
+          <label for="track">Track</label>
+          <select id="track" name="track" class="mono">
+            <option value="io">Input-output</option>
+            <option value="ios" selected>Input-state-output</option>
+          </select>
+          <span class="hint">Input-output: only inputs and outputs are available for training and the states are latent. Input-state-output: the states are also available.</span>
+        </div>
+ 
+        <button type="submit" id="run-btn">
+          <span class="dial" aria-hidden="true"></span>
+          <span id="run-btn-label">Run training</span>
+        </button>
+      </form>
+ 
+      <!-- ==== Live log output ==== -->
+      <section class="console" aria-live="polite">
+        <div class="console__bar">
+          <span class="status-badge" id="status-badge" data-status="idle">Idle</span>
+          <span class="console__title">Output</span>
+        </div>
+        <pre class="console__body" id="console-body"><span class="console__placeholder">Output will appear here once the run starts.</span></pre>
+      </section>
+    </div>
+ 
+    <!-- ==== TAB: BENCHMARK METRIC ==== -->
+    <div class="tabpanel" id="tab-metric" role="tabpanel" aria-labelledby="tab-btn-metric">
+      <div class="bm-filterbar field">
+        <label for="bm-system-filter">Filter by system</label>
+        <select id="bm-system-filter" class="mono">
+          <option value="">All systems</option>
+        </select>
+      </div>
+ 
+      <div id="bm-content">
+        <div class="bm-empty">Loading metrics…</div>
+      </div>
+    </div>
+ 
+  </main>
+ 
+  <footer class="frame__footer">
+    Runs <code>run_training()</code> from <code>benchmark_platform.train.runner</code> in the app's Python environment.
+  </footer>
+</div>
+ 
+<!-- Single entry point: it imports the other modules (see static/js/)-->
+ <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
+ 
+ 
+</body>
+</html>

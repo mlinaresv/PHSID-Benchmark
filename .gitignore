@@ -1,0 +1,20 @@
+# Python cached files.
+*.pyc
+
+# Saved numpy files.
+*.npz
+
+# Saved models files.
+*.pth
+
+# Saved .json file.
+*.json
+
+# Uploaded files.
+benchmark_platform/uploaded_scripts/*
+
+# Hyperparameter fules.
+*.yaml
+
+# Training example.
+*train.py

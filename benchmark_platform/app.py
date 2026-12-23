@@ -1,0 +1,407 @@
+"""
+Training Runner UI
+------------------
+A small Flask app that wraps benchmark_platform.train.runner.run_training behind
+a form: the user uploads a training script and a hyperparameter YAML file,
+picks a system and a track (input-output or input-state-output), hits "Run",
+and watches the console output stream in live until the job finishes (or fails).
+
+Run with:
+    python app.py
+Then open http://localhost:6006
+
+Requires that 'benchmark_platform' (and PyYAML) is importable in whatever Python
+environment you launch this app with (e.g. activate the right conda/venv first).
+"""
+
+import io
+import re
+import sys
+import uuid
+import shutil
+import threading
+import traceback
+from pathlib import Path
+from flask_cors import CORS
+from contextlib import redirect_stdout, redirect_stderr
+from flask import Flask, jsonify, render_template, request, send_file
+
+sys.path.append('/u/anasynth/linares/dev/PH-Gen')
+
+app = Flask(__name__)
+
+CORS(app)
+
+# Where the uploaded training scripts / hyperparameter files are stored on the server.
+UPLOAD_FOLDER = Path(__file__).parent / "uploaded_scripts"
+UPLOAD_FOLDER.mkdir(exist_ok=True)
+
+# Where the file browser starts if no path has been picked yet.
+DEFAULT_BROWSE_DIR = str(Path.home())
+
+# Where evaluation_results.json / predictions.npz are written.
+RESULTS_DIR = '/u/anasynth/linares/dev/PH-Gen/benchmark_platform/static'
+
+# Benchmark tracks: input-output (latent states, no access to reference states)
+# or input-state-output (states available).
+TRACKS = {"io": "Input-output", "ios": "Input-state-output"}
+
+# Available systems and their corresponding dataset paths on the server.
+# MODIFY THIS DICTIONARY to match your actual server filesystem layout.
+AVAILABLE_SYSTEMS = {
+    "Mass spring": "/data2/anasynth_nonbp/linares/PH-Gen/mass_spring/train/data.h5",
+    "Pendulum": "/data2/anasynth_nonbp/linares/PH-Gen/pendulum/train/data.h5",
+    "RLC circuit": "/data2/anasynth_nonbp/linares/PH-Gen/rlc_circuit/train/data.h5"
+}
+
+# In-memory job store. Fine for a single-user / internal tool.
+# job = {"status": "running"|"success"|"error", "log": [str, ...], "error": str|None}
+JOBS = {}
+JOBS_LOCK = threading.Lock()
+
+
+class _LiveLogWriter(io.TextIOBase):
+    """A file-like object that appends written text to a job's log list
+    line-by-line, so the frontend can poll and see output as it happens."""
+
+    def __init__(self, job_id):
+        self.job_id = job_id
+        self._buffer = ""
+
+    def write(self, s):
+        self._buffer += s
+        while "\n" in self._buffer:
+            line, self._buffer = self._buffer.split("\n", 1)
+            with JOBS_LOCK:
+                JOBS[self.job_id]["log"].append(line)
+        return len(s)
+
+    def flush(self):
+        pass
+
+
+def _run_job(job_id, train_script, train_data_path, hparams_path, track, save_path):
+    writer = _LiveLogWriter(job_id)
+    try:
+        with redirect_stdout(writer), redirect_stderr(writer):
+            # Imported here so the app can still start even if
+            # benchmark_platform isn't on the path until the env is right.
+            from benchmark_platform.train.runner import run_training
+
+            print("Initializing training!")
+
+            model = run_training(
+                train_script=Path(train_script),
+                train_data_path=Path(train_data_path) if train_data_path else None,
+                hparams_path=Path(hparams_path),
+                track=track,
+            )
+
+            print("Training finished!")
+
+            from benchmark_platform.train.runner import save_model, load_model
+
+            save_model(model, f'{save_path}/model.pth')
+
+            print('Model saved!')
+            print("=" * 70)
+            print('EVALUATION')
+            print("=" * 70)
+
+            eval_model = load_model(Path(train_script), f'{save_path}/model.pth')
+            print("Model loaded successfully")
+
+            from benchmark_platform.test.evaluator import evaluate_model
+
+            evaluate_model(
+                model=eval_model,
+                test_data_path=Path(train_data_path.replace('/train/', '/test/')),
+                track=track,
+                submission_id=Path(save_path).name,
+                output_dir=RESULTS_DIR,
+                save_predictions=True,
+                input_key='u',
+                output_key='y',
+            )
+
+        with JOBS_LOCK:
+            if writer._buffer:
+                JOBS[job_id]["log"].append(writer._buffer)
+            JOBS[job_id]["status"] = "success"
+
+    except Exception as exc:
+        tb = traceback.format_exc()
+        with JOBS_LOCK:
+            if writer._buffer:
+                JOBS[job_id]["log"].append(writer._buffer)
+            JOBS[job_id]["log"].append(tb)
+            JOBS[job_id]["status"] = "error"
+            JOBS[job_id]["error"] = str(exc)
+
+
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+
+@app.route("/systems")
+def get_systems():
+    """Return the list of available systems."""
+    return jsonify({
+        "systems": [
+            {"name": name, "path": path}
+            for name, path in AVAILABLE_SYSTEMS.items()
+        ]
+    })
+
+
+@app.route("/tracks")
+def get_tracks():
+    """Return the available benchmark tracks."""
+    return jsonify({
+        "tracks": [{"id": k, "name": v} for k, v in TRACKS.items()]
+    })
+
+
+@app.route("/download-data")
+def download_data():
+    """Stream a system's training data file to the client.
+
+    Expects ?system=<name> where <name> is one of the keys in
+    AVAILABLE_SYSTEMS. We deliberately look the path up from that trusted
+    dict rather than accepting a raw filesystem path from the query string,
+    so this endpoint can't be used to fetch arbitrary files off the server.
+    """
+    system_name = request.args.get("system", "")
+    data_path = AVAILABLE_SYSTEMS.get(system_name)
+
+    if not data_path:
+        return jsonify({"error": f"Unknown system: {system_name}"}), 404
+
+    p = Path(data_path)
+    if not p.exists() or not p.is_file():
+        return jsonify({"error": f"Data file not found on server: {p}"}), 404
+
+    return send_file(
+        str(p),
+        as_attachment=True,
+        download_name=f"{system_name.replace(' ', '_').lower()}_{p.name}",
+    )
+
+
+def _save_upload(allowed_extensions):
+    """Shared upload logic: validate the extension, save the file in a fresh
+    unique folder and return (response, status)."""
+    if "file" not in request.files:
+        return jsonify({"error": "No file provided."}), 400
+
+    file = request.files["file"]
+    if file.filename == "":
+        return jsonify({"error": "Empty filename."}), 400
+
+    if not file.filename.lower().endswith(allowed_extensions):
+        allowed = ", ".join(allowed_extensions)
+        return jsonify({"error": f"Only {allowed} files are allowed."}), 400
+
+    # Save with a unique folder to avoid collisions. Use the basename only so a
+    # crafted filename can't escape the folder.
+    submission_folder = UPLOAD_FOLDER / uuid.uuid4().hex
+    submission_folder.mkdir(exist_ok=True)
+    save_path = submission_folder / Path(file.filename).name
+    file.save(str(save_path))
+
+    return jsonify({"path": str(save_path)}), 200
+
+
+@app.route("/upload-script", methods=["POST"])
+def upload_script():
+    """Receive a training script uploaded from the user's local machine,
+    save it to the server, and return the server-side path."""
+    return _save_upload((".py",))
+
+
+@app.route("/upload-hparams", methods=["POST"])
+def upload_hparams():
+    """Receive a hyperparameter YAML file, validate that it parses to a
+    mapping, save it to the server and return the server-side path."""
+    response, status = _save_upload((".yaml", ".yml"))
+    if status != 200:
+        return response, status
+
+    import yaml
+    path = Path(response.get_json()["path"])
+    try:
+        with open(path, "r") as f:
+            content = yaml.safe_load(f)
+    except yaml.YAMLError as exc:
+        return jsonify({"error": f"Invalid YAML: {exc}"}), 400
+    if content is not None and not isinstance(content, dict):
+        return jsonify({"error": "The YAML must contain a mapping (key: value pairs)."}), 400
+
+    return response, status
+
+
+_SUBMISSION_ID_RE = re.compile(r"^[0-9a-f]{32}$")
+
+
+@app.route("/download-submission")
+def download_submission():
+    """Download the training script or hyperparameter file of a submission.
+
+    Expects ?id=<submission_id>&file=script|hparams. The id is the name of the
+    submission's upload folder (a uuid hex), validated with a strict regex so
+    the endpoint can't be used to read arbitrary files off the server.
+    """
+    sid = request.args.get("id", "")
+    kind = request.args.get("file", "")
+
+    if not _SUBMISSION_ID_RE.match(sid):
+        return jsonify({"error": "Invalid submission id."}), 400
+
+    folder = UPLOAD_FOLDER / sid
+    if kind == "hparams":
+        candidate = folder / "hparams.yaml"
+    elif kind == "script":
+        scripts = sorted(folder.glob("*.py"))
+        candidate = scripts[0] if scripts else None
+    else:
+        return jsonify({"error": "file must be 'script' or 'hparams'."}), 400
+
+    if candidate is None or not candidate.is_file():
+        return jsonify({"error": "File not found for this submission."}), 404
+
+    return send_file(str(candidate), as_attachment=True, download_name=candidate.name)
+
+
+def _inside_uploads(p: Path) -> bool:
+    """True if p resolves to a location inside UPLOAD_FOLDER."""
+    try:
+        p.resolve().relative_to(UPLOAD_FOLDER.resolve())
+        return True
+    except ValueError:
+        return False
+
+
+@app.route("/run", methods=["POST"])
+def run():
+    data = request.get_json(force=True)
+    train_script = (data.get("train_script") or "").strip()
+    train_data_path = (data.get("train_data_path") or "").strip()
+    hparams_path = (data.get("hparams_path") or "").strip()
+    track = (data.get("track") or "").strip().lower()
+
+    if not train_script:
+        return jsonify({"error": "Training script path is required"}), 400
+    if not hparams_path:
+        return jsonify({"error": "Hyperparameter YAML path is required"}), 400
+    if track not in TRACKS:
+        return jsonify({"error": f"Track must be one of: {', '.join(TRACKS)}"}), 400
+
+    script_path = Path(train_script)
+    hparams_src = Path(hparams_path)
+
+    # Only files that came through the upload endpoints are accepted.
+    if not (_inside_uploads(script_path) and _inside_uploads(hparams_src)):
+        return jsonify({"error": "Files must come from the upload endpoints."}), 400
+    if not script_path.is_file() or not hparams_src.is_file():
+        return jsonify({"error": "Uploaded file not found on the server."}), 400
+
+    # Everything of a submission lives in the script's folder:
+    #   <script>.py, hparams.yaml, model.pth
+    save_path = script_path.parent
+    hparams_dst = save_path / "hparams.yaml"
+
+    if hparams_src.resolve() != hparams_dst.resolve():
+        try:
+            shutil.move(str(hparams_src), str(hparams_dst))
+        except OSError as exc:
+            return jsonify({"error": f"Could not store hyperparameters: {exc}"}), 400
+        try:
+            hparams_src.parent.rmdir()   # remove the now-empty upload folder
+        except OSError:
+            pass
+
+    job_id = uuid.uuid4().hex
+    with JOBS_LOCK:
+        JOBS[job_id] = {"status": "running", "log": [], "error": None}
+
+    thread = threading.Thread(
+        target=_run_job,
+        args=(job_id, train_script, train_data_path, str(hparams_dst), track, save_path),
+        daemon=True
+    )
+    thread.start()
+
+    return jsonify({"job_id": job_id})
+
+
+@app.route("/browse")
+def browse():
+    """
+    List a directory on the server so the frontend can render a simple file 
+    browser. 'path' is the directory to list (defaults to DEFAULT_BROWSE_DIR);
+    'filter' restricts files to a single extension, e.g. filter=py to only 
+    show .py files (directories always show).
+    """
+    raw_path = request.args.get("path") or DEFAULT_BROWSE_DIR
+    file_filter = (request.args.get("filter") or "").lstrip(".").lower()
+
+    try:
+        target = Path(raw_path).expanduser().resolve()
+    except (OSError, RuntimeError):
+        return jsonify({"error": f"Invalid path: {raw_path}"}), 400
+
+    if not target.exists():
+        return jsonify({"error": f"Path does not exist: {target}"}), 404
+
+    # Browsing a file just shows its containing folder.
+    if target.is_file():
+        target = target.parent
+
+    try:
+        raw_entries = list(target.iterdir())
+    except PermissionError:
+        return jsonify({"error": f"Permission denied: {target}"}), 403
+    except OSError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    dirs, files = [], []
+    for entry in raw_entries:
+        if entry.name.startswith("."):
+            continue
+        try:
+            is_dir = entry.is_dir()
+        except OSError:
+            continue
+        if is_dir:
+            dirs.append(entry)
+        elif not file_filter or entry.name.lower().endswith(f".{file_filter}"):
+            files.append(entry)
+
+    dirs.sort(key=lambda p: p.name.lower())
+    files.sort(key=lambda p: p.name.lower())
+
+    entries = [{"name": p.name, "path": str(p), "type": "dir"} for p in dirs]
+    entries += [{"name": p.name, "path": str(p), "type": "file"} for p in files]
+
+    parent = str(target.parent) if target.parent != target else None
+
+    return jsonify({"path": str(target), "parent": parent, "entries": entries})
+
+
+@app.route("/status/<job_id>")
+def status(job_id):
+    with JOBS_LOCK:
+        job = JOBS.get(job_id)
+        if job is None:
+            return jsonify({"error": "Unknown job id"}), 404
+        # Return a shallow copy so we're not holding the lock during JSON encoding.
+        return jsonify({
+            "status": job["status"],
+            "log": list(job["log"]),
+            "error": job["error"]
+        })
+
+
+if __name__ == '__main__':
+    app.run(debug=False, port=6006, threaded=True)
