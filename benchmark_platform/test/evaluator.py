@@ -227,6 +227,7 @@ def evaluate_model(
         time_key=time_key,
         filter_success=filter_success,
         init_steps=init_steps,
+        hamiltonian_key=hamiltonian_key,
     )
  
     N, T, D = len(dataset), dataset.trajectory_length, dataset.state_dim

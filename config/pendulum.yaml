@@ -1,0 +1,44 @@
+system: pendulum
+n_instances: 200
+seed: 7
+output_path: /data/pendulum.h5
+
+t_span: [0.0, 15.0]
+dt: 0.01
+
+param_spec:
+  mass:
+    type: uniform
+    low: 0.2
+    high: 2.0
+  length:
+    type: uniform
+    low: 0.3
+    high: 1.5
+  gravity:
+    type: fixed
+    value: 9.81
+  damping:
+    type: uniform
+    low: 0.0
+    high: 0.3
+
+initial_state_spec:
+  theta:
+    type: uniform
+    low: -3.0
+    high: 3.0
+  p:
+    type: uniform
+    low: -1.0
+    high: 1.0
+
+control:
+  type: zero
+
+solver:
+  method: RK45
+  rtol: 1.0e-8
+  atol: 1.0e-10
+
+sampling_method: lhs

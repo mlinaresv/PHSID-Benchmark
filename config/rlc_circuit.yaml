@@ -1,0 +1,42 @@
+system: rlc_circuit
+n_instances: 200
+seed: 123
+output_path: /data/rlc_circuit.h5
+
+t_span: [0.0, 5.0]
+dt: 0.002
+
+param_spec:
+  inductance:
+    type: loguniform
+    low: 0.01
+    high: 1.0
+  capacitance:
+    type: loguniform
+    low: 0.001
+    high: 0.1
+  resistance:
+    type: uniform
+    low: 0.0
+    high: 5.0
+
+initial_state_spec:
+  q:
+    type: uniform
+    low: -1.0
+    high: 1.0
+  phi:
+    type: fixed
+    value: 0.0
+
+control:
+  type: sine
+  amplitude: 1.0
+  freq: 5.0
+
+solver:
+  method: RK45
+  rtol: 1.0e-8
+  atol: 1.0e-10
+
+sampling_method: lhs

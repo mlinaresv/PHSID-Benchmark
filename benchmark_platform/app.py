@@ -7,7 +7,7 @@ picks a system and a track (input-output or input-state-output), hits "Run",
 and watches the console output stream in live until the job finishes (or fails).
 
 Run with:
-    python app.py
+    python -m benchmark_platform.app
 Then open http://localhost:6006
 
 Requires that 'benchmark_platform' (and PyYAML) is importable in whatever Python
@@ -15,8 +15,8 @@ environment you launch this app with (e.g. activate the right conda/venv first).
 """
 
 import io
+import os
 import re
-import sys
 import uuid
 import shutil
 import threading
@@ -25,8 +25,6 @@ from pathlib import Path
 from flask_cors import CORS
 from contextlib import redirect_stdout, redirect_stderr
 from flask import Flask, jsonify, render_template, request, send_file
-
-sys.path.append('/u/anasynth/linares/dev/PH-Gen')
 
 app = Flask(__name__)
 
@@ -40,18 +38,21 @@ UPLOAD_FOLDER.mkdir(exist_ok=True)
 DEFAULT_BROWSE_DIR = str(Path.home())
 
 # Where evaluation_results.json / predictions.npz are written.
-RESULTS_DIR = '/u/anasynth/linares/dev/PH-Gen/benchmark_platform/static'
+RESULTS_DIR = Path(__file__).parent / "static"
 
 # Benchmark tracks: input-output (latent states, no access to reference states)
 # or input-state-output (states available).
 TRACKS = {"io": "Input-output", "ios": "Input-state-output"}
 
-# Available systems and their corresponding dataset paths on the server.
-# MODIFY THIS DICTIONARY to match your actual server filesystem layout.
+# Root folder of the datasets. Set PHS_DATA_DIR to use another location.
+DATA_DIR = Path(os.environ.get("PHS_DATA_DIR") or Path(__file__).resolve().parent.parent / "data")
+
+# Available systems and their training sets, laid out as
+# <DATA_DIR>/<system>/train/data.h5, with the test set in <system>/test/data.h5.
 AVAILABLE_SYSTEMS = {
-    "Mass spring": "/data2/anasynth_nonbp/linares/PH-Gen/mass_spring/train/data.h5",
-    "Pendulum": "/data2/anasynth_nonbp/linares/PH-Gen/pendulum/train/data.h5",
-    "RLC circuit": "/data2/anasynth_nonbp/linares/PH-Gen/rlc_circuit/train/data.h5"
+    "Mass spring": str(DATA_DIR / "mass_spring" / "train" / "data.h5"),
+    "Pendulum": str(DATA_DIR / "pendulum" / "train" / "data.h5"),
+    "RLC circuit": str(DATA_DIR / "rlc_circuit" / "train" / "data.h5")
 }
 
 # In-memory job store. Fine for a single-user / internal tool.

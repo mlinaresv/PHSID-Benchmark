@@ -36,6 +36,8 @@ class H5TrajectoryDataset(Dataset):
         filter_success: Only include successful runs (default: True)
         init_steps: Number of initial steps to use as context/initial condition.
                     If 1, returns single state. If >1, returns a history window.
+        hamiltonian_key: Key for the reference Hamiltonian, or None to exclude (default: None).
+                    Only the evaluator sets it, so training code never sees it.
     """
 
     def __init__(
@@ -48,6 +50,7 @@ class H5TrajectoryDataset(Dataset):
         transform: Optional[Callable] = None,
         filter_success: bool = True,
         init_steps: int = 1,
+        hamiltonian_key: Optional[str] = None,
     ):
         self.h5_path = h5_path
         self.state_key = state_key
@@ -56,6 +59,7 @@ class H5TrajectoryDataset(Dataset):
         self.time_key = time_key
         self.transform = transform
         self.init_steps = init_steps
+        self.hamiltonian_key = hamiltonian_key
 
         # Open reader to get metadata (close after indexing)
         with DatasetReader(self.h5_path) as reader:
@@ -144,6 +148,10 @@ class H5TrajectoryDataset(Dataset):
         if self.output_key and self.output_key in run_data:
             result["outputs"] = torch.from_numpy(run_data[self.output_key]).float()
         
+        # Reference Hamiltonian, returned under its own key
+        if self.hamiltonian_key and self.hamiltonian_key in run_data:
+            result[self.hamiltonian_key] = torch.from_numpy(run_data[self.hamiltonian_key]).float()
+
         if self.transform:
             result["trajectory"] = self.transform(result["trajectory"])
 

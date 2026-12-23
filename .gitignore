@@ -18,3 +18,13 @@ benchmark_platform/uploaded_scripts/*
 
 # Training example.
 *train.py
+
+# Exceptions to the rules above: tracked configs and example.
+!config/*.yaml
+!examples/train.py
+
+# Generated datasets.
+/data/
+
+# Editable-install metadata.
+*.egg-info/
