@@ -132,6 +132,7 @@ def run_training(
     The user's script must define:
         train(train_data, hparams=None, track=None) -> nn.Module
     `hparams` is the dict loaded from the YAML file, `track` is "io" or "ios".
+    On the IO track the model should also define initial_state(u, y), see evaluator.py.
     Both arguments are optional in the signature; hparams is required if a
     YAML file was provided.
     """

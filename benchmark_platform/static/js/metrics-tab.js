@@ -37,6 +37,7 @@ function toEntry(id, entry) {
     system: e.system !== undefined ? String(e.system) : '',
     track: e.track !== undefined ? String(e.track) : '',
     submissionId: e.submission_id ? String(e.submission_id) : '',
+    diverged: e.diverged === true,
     metrics: e.metrics || {},
     metadata: e.metadata || {},
   };
@@ -161,9 +162,9 @@ function renderTable(entries) {
   html += '<th>Files</th></tr></thead><tbody>';
 
   // One row per entry.
-  entries.forEach(({ id, system, track, submissionId, metrics, metadata }) => {
+  entries.forEach(({ id, system, track, submissionId, diverged, metrics, metadata }) => {
     const title = metadataTooltip(metadata);
-    html += `<tr><td class="bm-table__id" ${title ? `title="${title}"` : ''}>${escapeHtml(id)}</td>`;
+    html += `<tr><td class="bm-table__id" ${title ? `title="${title}"` : ''}>${escapeHtml(id)}${diverged ? ' (diverged)' : ''}</td>`;
     html += `<td>${system ? escapeHtml(system) : '—'}</td>`;
     html += `<td>${track ? escapeHtml(TRACK_LABELS[track] || track) : '—'}</td>`;
 

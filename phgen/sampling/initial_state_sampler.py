@@ -22,7 +22,7 @@ class InitialStateSampler:
         self.system = system
         self.state_spec = state_spec
 
-    def sample(self, n: int, seed: int | None = None) -> list[np.ndarray]:
+    def sample(self, n: int, seed: int | np.random.SeedSequence | None = None) -> list[np.ndarray]:
         if self.state_spec is None:
             return [self.system.default_initial_state().copy() for _ in range(n)]
 

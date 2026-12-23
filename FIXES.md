@@ -1,25 +1,25 @@
 # Fixes
 
 Each problem was confirmed on 2026-12-23 by reading the code and, where noted, by running it.
-Nothing has been fixed yet. Flask and pytest were not installed, so web app items were confirmed from the code only.
+Ticked items were fixed on 2026-12-23; the rest are open. At the time of the review, Flask and pytest were not installed, so web app items were confirmed from the code only.
 
 Effort: **small** = a local edit; **medium** = several files or a new test; **large** = a design decision plus changes across the project.
 
 ## 1. Blocks running the project
 
-- [ ] **1.2 Generated data does not land where the app looks**
+- [x] **1.2 Generated data does not land where the app looks**
   - Files: `config/*.yaml`, `scripts/generate_dataset.py`, `benchmark_platform/app.py`, `examples/plot_trajectories.py`
   - Why: configs write one file to `/data/` at the filesystem root, which does not exist here and normally needs root access to create. The app needs `data/<system>/train/data.h5` and `test/data.h5`, and nothing creates that split.
   - Effort: medium
   - Check: from a fresh clone, the documented commands create both files for all three systems, and the app finds them.
 
-- [ ] **1.3 Models that use autograd inside `forward` or `output` crash in evaluation**
+- [x] **1.3 Models that use autograd inside `forward` or `output` crash in evaluation**
   - Files: `benchmark_platform/test/evaluator.py` (`_rollout`, `_output`)
   - Why: both run under `torch.no_grad()`. Port-Hamiltonian networks often compute the gradient of H with autograd. A model doing so in `forward` failed with a `RuntimeError`.
   - Effort: small
   - Check: a test model calling `torch.autograd.grad` in `forward` and `output` evaluates, and memory does not grow with rollout length.
 
-- [ ] **1.4 The IO track crashes when the latent size differs from the physical state size**
+- [x] **1.4 The IO track crashes when the latent size differs from the physical state size**
   - Files: `benchmark_platform/test/evaluator.py` (`evaluate_model`)
   - Why: state RMSE is computed on both tracks, though documented as IOS only. A 4-state latent model failed with a shape error. When sizes match, the value compares unrelated coordinates.
   - Effort: small
@@ -27,49 +27,51 @@ Effort: **small** = a local edit; **medium** = several files or a new test; **la
 
 ## 2. Can give wrong benchmark results
 
-- [ ] **2.1 Physical parameters change per trajectory, but the model is not given them**
+- [x] **2.1 Physical parameters change per trajectory, but the model is not given them**
   - Files: `config/*.yaml`, `phgen/generate.py`, `benchmark_platform/test/evaluator.py`
   - Why: the model is called as `model(x, u)`, so one model must fit many different systems. The true model of one mass-spring trajectory scored 0.65 state RMSE over the test set, against 0.001 on its own trajectory.
   - Effort: large. Decide first: fixed parameters per dataset, or parameters passed to the model.
+  - Decision: fixed parameters per dataset.
   - Check: a model with the true physics scores close to zero over the whole test set.
 
-- [ ] **2.2 The IO track starts from a state unrelated to the trajectory**
+- [x] **2.2 The IO track starts from a state unrelated to the trajectory**
   - Files: `benchmark_platform/test/evaluator.py` (`_initial_state`), `benchmark_platform/train/runner.py`
   - Why: the model gets only a batch size to choose its initial state, zero by default, while trajectories start elsewhere. On the first mass-spring test trajectory, the true model's output error rose from 0.0006 to 0.255.
   - Effort: large. Decide first: start all data at rest, or give the model an initial window of inputs and outputs.
+  - Decision: the model gets an initial window of inputs and outputs, through `initial_state(u, y)`.
   - Check: a model with the true physics gets a near-zero `sim_rmse` on IO.
 
-- [ ] **2.3 Rollout inputs are one step late**
+- [x] **2.3 Rollout inputs are one step late**
   - Files: `benchmark_platform/test/evaluator.py` (`evaluate_model`)
   - Why: the contract says `(x_k, u_k) -> x_{k+1}`, but the code uses `u_{k+1}`. The effect is negligible for the smooth inputs tested. With a step input, an exact discrete model's error rose from 3e-6 to 4e-3; with noise, from 2e-6 to 1e-2.
   - Effort: small. Predicted outputs at `x_{k+1}` must still use `u_{k+1}`.
   - Check: an exact discrete model driven by a step input has state RMSE below 1e-5.
 
-- [ ] **2.4 The power balance score is not zero for a correct model**
+- [x] **2.4 The power balance score is not zero for a correct model**
   - Files: `benchmark_platform/test/evaluator.py` (existing TODO)
   - Why: dH/dt is a forward difference, but power and dissipation are taken only at the start of the step. True models scored about 0.005 to 0.04, which can hide real differences.
   - Effort: medium
   - Check: the true model's score is clearly lower than today and shrinks as `dt` shrinks, at better than first order.
 
-- [ ] **2.5 The pendulum passivity score is always zero**
+- [x] **2.5 The pendulum passivity score is always zero**
   - Files: `config/pendulum.yaml`, `benchmark_platform/test/evaluator.py`
   - Why: the pendulum data has zero input, so supplied power is zero. A deliberately non-passive model scored 0.0 on the pendulum and 0.96 on mass-spring.
   - Effort: small
   - Check: the same non-passive model scores above zero on the pendulum; with zero input the metric is null, not 0.
 
-- [ ] **2.6 Random draws are linked, within a run and between datasets**
+- [x] **2.6 Random draws are linked, within a run and between datasets**
   - Files: `phgen/generate.py`
   - Why: each run uses `seed + i` for both the initial state and the random input; their first draws had correlation 1.0. Also, datasets with 200 runs and seeds 42 and 43 share 199 of 200 input signals, a train/test leak. No shared initial states were found in the current local files.
   - Effort: small. This changes generated data, so regenerate it and do not compare with older scores.
   - Check: the correlation is near zero, neighbouring seeds share no signals, and the same seed still gives the same data.
 
-- [ ] **2.7 The Hamiltonian error penalises a harmless constant**
+- [x] **2.7 The Hamiltonian error penalises a harmless constant**
   - Files: `benchmark_platform/test/evaluator.py`
   - Why: a learned Hamiltonian is only known up to a constant, as the code says, but the offset is kept by default. A correct Hamiltonian shifted by 5 gets an error of 5.
   - Effort: small. Remove one offset per trajectory only if 2.1 keeps varying parameters.
   - Check: adding a constant to H does not change the score.
 
-- [ ] **2.10 One diverging model can break the results table**
+- [x] **2.10 One diverging model can break the results table**
   - Files: `benchmark_platform/test/evaluator.py`, `benchmark_platform/static/js/metrics-tab.js`
   - Why: a diverging model produced `Infinity`, which Python writes to the file but is not valid JSON. The browser's `res.json()` rejects the whole file, hiding every result.
   - Effort: small
@@ -138,11 +140,3 @@ Effort: **small** = a local edit; **medium** = several files or a new test; **la
   - Why: `fmtNumber` says 4 decimals but uses 8; the dataset docs describe a `states` key but the default is `x`; the evaluator docs mention sample key `t` but the code reads `time`.
   - Effort: small
   - Check: each comment matches the behaviour.
-
-## Suggested order
-
-1. 3.1, before anyone else uses the app.
-2. 1.1 to 1.4, then the tests in 3.2.
-3. Decide 2.1 and 2.2, since they define what the benchmark measures.
-4. The rest of section 2, then regenerate the data and discard old scores.
-5. Sections 3 and 4.

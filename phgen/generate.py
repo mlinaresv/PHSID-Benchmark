@@ -10,6 +10,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+import numpy as np
+
 from phgen.core.registry import get_system_class
 from phgen.control import policies as control_policies
 from phgen.sampling.parameter_sampler import ParameterSampler
@@ -27,7 +29,7 @@ _POLICY_REGISTRY = {
 }
 
 
-def _build_control_policy(spec: dict[str, Any] | None, m: int, seed: int | None):
+def _build_control_policy(spec: dict[str, Any] | None, m: int, seed: int | np.random.SeedSequence | None):
     if not spec:
         return control_policies.ZeroInput(m=m)
     spec = dict(spec)
@@ -60,17 +62,20 @@ def generate_dataset(config: dict[str, Any]) -> str:
     param_sampler = ParameterSampler(config["param_spec"], method=config.get("sampling_method", "lhs"))
     param_samples = param_sampler.sample(n_instances, seed=seed)
 
+    # Independent random streams for every run, and within a run for x0 and u.
+    run_seeds = np.random.SeedSequence(seed).spawn(n_instances)
+
     n_success, n_fail = 0, 0
     with DatasetWriter(output_path, mode="w") as writer:
         for i, theta in enumerate(param_samples):
-            run_seed = None if seed is None else seed + i
+            state_seed, control_seed = run_seeds[i].spawn(2)
 
             system = system_cls(theta)
             m = system.input_dim(system.default_initial_state())
-            system.control = _build_control_policy(config.get("control"), m, run_seed)
+            system.control = _build_control_policy(config.get("control"), m, control_seed)
 
             state_sampler = InitialStateSampler(system, config.get("initial_state_spec"))
-            x0 = state_sampler.sample(1, seed=run_seed)[0]
+            x0 = state_sampler.sample(1, seed=state_seed)[0]
 
             sim = Simulator(system, t_span, dt, x0=x0, solver_kwargs=solver_kwargs)
             result = sim.run()

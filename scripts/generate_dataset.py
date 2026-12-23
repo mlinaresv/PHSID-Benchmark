@@ -1,5 +1,7 @@
 #!/usr/bin/env python
-"""CLI: generate an HDF5 dataset of port-Hamiltonian trajectories from a YAML config.
+"""CLI: generate HDF5 datasets of port-Hamiltonian trajectories from a YAML config.
+
+If the config has `splits`, one file is written per split (e.g. train and test).
 
 Usage:
     python scripts/generate_dataset.py --config config/mass_spring_damper.yaml
@@ -22,7 +24,7 @@ def parse_args() -> argparse.Namespace:
         "--config", required=True, help="Path to a YAML dataset-generation config."
     )
     parser.add_argument(
-        "--n-instances", type=int, default=None, help="Override config's n_instances."
+        "--n-instances", type=int, default=None, help="Override the number of runs (of every split)."
     )
     parser.add_argument(
         "--output-path", type=str, default=None, help="Override config's output_path."
@@ -53,8 +55,26 @@ def main() -> None:
     if args.seed is not None:
         config["seed"] = args.seed
 
-    output_path = generate_dataset(config)
-    print(f"Dataset written to: {output_path}")
+    splits = config.pop("splits", None)
+    if splits is None:
+        jobs = [config]
+    else:
+        if "{split}" not in config["output_path"]:
+            raise SystemExit("output_path must contain '{split}' when the config has splits.")
+        seed = config.get("seed")
+        jobs = [
+            {
+                **config,
+                "n_instances": args.n_instances or n_instances,
+                "seed": None if seed is None else seed + i,
+                "output_path": config["output_path"].replace("{split}", name),
+            }
+            for i, (name, n_instances) in enumerate(splits.items())
+        ]
+
+    for job in jobs:
+        output_path = generate_dataset(job)
+        print(f"Dataset written to: {output_path}")
 
 
 if __name__ == "__main__":
