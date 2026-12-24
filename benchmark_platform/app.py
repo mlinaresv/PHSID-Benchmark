@@ -18,6 +18,7 @@ environment you launch this app with (e.g. activate the right conda/venv first).
 import io
 import os
 import re
+import json
 import uuid
 import shutil
 import threading
@@ -41,6 +42,9 @@ DEFAULT_BROWSE_DIR = str(Path.home())
 # Where evaluation_results.json / predictions.npz are written.
 RESULTS_DIR = Path(__file__).parent / "static"
 
+# Training history of a submission, stored in its upload folder.
+HISTORY_FILE = "training_history.json"
+
 # Benchmark tracks: input-output (latent states, no access to reference states)
 # or input-state-output (states available).
 TRACKS = {"io": "Input-output", "ios": "Input-state-output"}
@@ -60,6 +64,7 @@ AVAILABLE_SYSTEMS = {
 # job = {"status": "running"|"success"|"error", "log": [str, ...], "error": str|None,
 #        "phase": "preparing"|"training"|"evaluating",
 #        "steps": [[step, loss|None], ...],   one entry per reported optimizer step
+#        "learning_rates": [float|None, ...],  parallel to "steps"
 #        "total_steps": int|None}
 JOBS = {}
 JOBS_LOCK = threading.Lock()
@@ -87,7 +92,21 @@ class _LiveLogWriter(io.TextIOBase):
 
 def _new_job():
     return {"status": "running", "log": [], "error": None,
-            "phase": "preparing", "steps": [], "total_steps": None}
+            "phase": "preparing", "steps": [], "learning_rates": [], "total_steps": None}
+
+
+def _save_history(job_id, save_path):
+    """Write the training history of a job next to its script, so the results
+    section can still show it after the server restarts."""
+    with JOBS_LOCK:
+        job = JOBS[job_id]
+        history = {
+            "total_steps": job["total_steps"],
+            "steps": [[step, loss, lr] for (step, loss), lr
+                      in zip(job["steps"], job["learning_rates"])],
+        }
+    with open(Path(save_path) / HISTORY_FILE, "w") as f:
+        json.dump(history, f, allow_nan=False)
 
 
 def _run_job(job_id, train_script, train_data_path, hparams_path, track, save_path):
@@ -97,9 +116,10 @@ def _run_job(job_id, train_script, train_data_path, hparams_path, track, save_pa
         with JOBS_LOCK:
             JOBS[job_id]["phase"] = phase
 
-    def on_step(loss, step, total_steps):
+    def on_step(loss, step, total_steps, learning_rate):
         with JOBS_LOCK:
             JOBS[job_id]["steps"].append([step, loss])
+            JOBS[job_id]["learning_rates"].append(learning_rate)
             JOBS[job_id]["total_steps"] = total_steps
 
     try:
@@ -120,6 +140,7 @@ def _run_job(job_id, train_script, train_data_path, hparams_path, track, save_pa
             )
 
             print("Training finished!")
+            _save_history(job_id, save_path)
             set_phase("evaluating")
 
             from benchmark_platform.train.runner import save_model, load_model
@@ -296,6 +317,20 @@ def download_submission():
     return send_file(str(candidate), as_attachment=True, download_name=candidate.name)
 
 
+@app.route("/training-history")
+def training_history():
+    """Return the training history of a submission (?id=<submission_id>) as
+    {"total_steps": int|None, "steps": [[step, loss|None, learning_rate|None], ...]}."""
+    sid = request.args.get("id", "")
+    if not _SUBMISSION_ID_RE.fullmatch(sid):
+        return jsonify({"error": "Invalid submission id."}), 400
+
+    path = UPLOAD_FOLDER / sid / HISTORY_FILE
+    if not path.is_file():
+        return jsonify({"error": "No training history was saved for this submission."}), 404
+    return send_file(str(path.resolve()), mimetype="application/json")
+
+
 def _inside_uploads(p: Path) -> bool:
     """True if p resolves to a location inside UPLOAD_FOLDER."""
     try:
@@ -330,7 +365,7 @@ def run():
         return jsonify({"error": "Uploaded file not found on the server."}), 400
 
     # Everything of a submission lives in the script's folder:
-    #   <script>.py, hparams.yaml, model.pth
+    #   <script>.py, hparams.yaml, model.pth, training_history.json
     save_path = script_path.parent
     hparams_dst = save_path / "hparams.yaml"
 

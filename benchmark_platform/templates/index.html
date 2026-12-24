@@ -154,11 +154,29 @@
       </header>
  
       <div class="panel">
-      <div class="bm-filterbar field">
-        <label for="bm-system-filter">Filter by system</label>
-        <select id="bm-system-filter" class="mono">
-          <option value="">All systems</option>
-        </select>
+      <div class="bm-filterbar">
+        <div class="field">
+          <label for="bm-system-filter">System</label>
+          <select id="bm-system-filter" class="mono">
+            <option value="">All systems</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="bm-track-filter">Track</label>
+          <select id="bm-track-filter" class="mono">
+            <option value="">All tracks</option>
+          </select>
+        </div>
+        <div class="field">
+          <span class="bm-metrics__label" id="bm-metric-label">Metrics</span>
+          <details class="bm-metrics" id="bm-metric-filter">
+            <summary class="bm-metrics__summary" id="bm-metric-summary" aria-describedby="bm-metric-label">All metrics</summary>
+            <div class="bm-metrics__menu">
+              <div id="bm-metric-options" role="group" aria-labelledby="bm-metric-label"></div>
+              <button type="button" class="secondary-btn" id="bm-metric-all">Show all</button>
+            </div>
+          </details>
+        </div>
       </div>
  
       <div id="bm-content">
@@ -172,6 +190,46 @@
     </footer>
   </main>
 </div>
+ 
+<!-- ==== TRAINING HISTORY OF ONE RUN (opened from the results table) ==== -->
+<dialog class="history" id="history-dialog" aria-labelledby="history-heading">
+  <div class="history__header">
+    <div>
+      <h2 class="history__title" id="history-heading">Training history</h2>
+      <div class="train__summary" id="history-run"></div>
+    </div>
+    <button type="button" class="secondary-btn" id="history-close">Close</button>
+  </div>
+ 
+  <div class="bm-empty" id="history-message" role="status"></div>
+ 
+  <div id="history-body" hidden>
+    <div class="train__stats">
+      <div>
+        <div class="train__label">Optimizer steps (taken / planned)</div>
+        <div class="train__value" id="history-steps">—</div>
+      </div>
+      <div>
+        <div class="train__label">Final training loss</div>
+        <div class="train__value" id="history-loss">—</div>
+      </div>
+      <div>
+        <div class="train__label">Final learning rate</div>
+        <div class="train__value" id="history-lr">—</div>
+      </div>
+    </div>
+ 
+    <h3 class="train__heading">Training loss per optimizer step</h3>
+    <div class="loss-chart" id="history-loss-chart">
+      <div class="loss-chart__placeholder" id="history-loss-placeholder" hidden></div>
+    </div>
+ 
+    <h3 class="train__heading">Learning rate per optimizer step</h3>
+    <div class="loss-chart" id="history-lr-chart">
+      <div class="loss-chart__placeholder" id="history-lr-placeholder" hidden></div>
+    </div>
+  </div>
+</dialog>
  
 <!-- Single entry point: it imports the other modules (see static/js/)-->
  <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>

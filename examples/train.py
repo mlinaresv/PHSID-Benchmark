@@ -121,11 +121,12 @@ def train(train_data, hparams, track="ios", report=None):
         optimizer.zero_grad()
         loss.backward()
         optimizer.step()
+        learning_rate = optimizer.param_groups[0]["lr"]  # the one used in this step
         scheduler.step()
 
-        # Tell the app about this optimizer step: loss curve and percentage.
+        # Tell the app about this optimizer step: loss, percentage and learning rate.
         if report is not None:
-            report(loss.item(), step, total_steps)
+            report(loss.item(), step, total_steps, learning_rate)
         if step % hparams["log_every"] == 0 or step == 1:
             print(f"step {step:>5}/{total_steps}  loss {loss.item():.6f}")
 

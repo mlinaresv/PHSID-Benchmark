@@ -123,16 +123,21 @@ class _IOTrackView(torch.utils.data.Dataset):
  
 def _make_report(on_step: Callable):
     """Build the report() function handed to the user's train(). It checks and
-    converts the values, then calls on_step(loss, step, total_steps)."""
+    converts the values, then calls on_step(loss, step, total_steps, learning_rate).
+    A script that does not pass its learning rate gets None there."""
 
-    def report(loss, step, total_steps):
+    def report(loss, step, total_steps, learning_rate=None):
         loss, step, total_steps = float(loss), int(step), int(total_steps)
         if total_steps < 1 or step < 1:
             raise ValueError(
                 f"report() needs step >= 1 and total_steps >= 1, got {step} and {total_steps}"
             )
+        if learning_rate is not None:
+            learning_rate = float(learning_rate)
+            if not math.isfinite(learning_rate):
+                learning_rate = None
         # NaN and Infinity are not valid JSON: a diverged loss is passed on as None.
-        on_step(loss if math.isfinite(loss) else None, step, total_steps)
+        on_step(loss if math.isfinite(loss) else None, step, total_steps, learning_rate)
 
     return report
  
@@ -152,8 +157,9 @@ def run_training(
     `hparams` is the dict loaded from the YAML file, `track` is "io" or "ios".
     On the IO track the model should also define initial_state(u, y), see evaluator.py.
     `report` is a function to call once after every optimizer step, as
-    report(loss, step, total_steps), with step counted from 1. It feeds the loss
-    curve and the percentage shown in the app, through `on_step`.
+    report(loss, step, total_steps, learning_rate), with step counted from 1. It
+    feeds the loss curve and the percentage shown in the app, through `on_step`.
+    learning_rate is optional: the rate used in that step, shown in the results.
     These arguments are optional in the signature; hparams is required if a
     YAML file was provided.
     """

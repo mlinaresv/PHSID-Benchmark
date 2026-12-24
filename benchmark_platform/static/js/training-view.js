@@ -52,7 +52,7 @@ export function createTrainingView() {
     chart.render(steps, total);
     placeholder.hidden = steps.some((s) => s[1] !== null);
     if (steps.length) placeholder.textContent = 'Every loss reported so far is NaN or infinite.';
-    else if (trained || finished) placeholder.textContent = 'This script did not report its loss. Call report(loss, step, total_steps) after every optimizer step to see it here.';
+    else if (trained || finished) placeholder.textContent = 'This script did not report its loss. Call report(loss, step, total_steps, learning_rate) after every optimizer step to see it here; learning_rate is optional.';
     else placeholder.textContent = 'Waiting for the first optimizer step…';
 
     if (log.length) {

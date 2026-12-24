@@ -1,8 +1,9 @@
-// loss-chart.js — line chart of the training loss per optimizer step (SVG).
+// loss-chart.js — line chart of a value per optimizer step (SVG): the training
+// loss by default, also used for the learning rate.
 //
-// createLossChart(container) returns { render(points, totalSteps) }, where
-// points is [[step, loss|null], ...]. The loss axis is logarithmic while every
-// loss is positive, and linear otherwise.
+// createLossChart(container, options) returns { render(points, totalSteps) },
+// where points is [[step, value|null], ...]. The value axis is logarithmic while
+// every value is positive, and linear otherwise or with the option linear: true.
 
 const NS = 'http://www.w3.org/2000/svg';
 const HEIGHT = 300;
@@ -72,7 +73,13 @@ function thin(points, maxStep, columns) {
   return out;
 }
 
-export function createLossChart(container) {
+export function createLossChart(container, {
+  label = 'Loss',                // axis title and tooltip
+  description = 'Training loss', // for screen readers
+  missing = 'not finite',        // shown in place of a null value
+  linear = false,
+} = {}) {
+  const fmtValue = (v) => (v === null ? missing : fmtLoss(v));
   let points = [];
   let totalSteps = null;
   let pointerX = null; // pointer position inside the chart, null when outside
@@ -99,12 +106,12 @@ export function createLossChart(container) {
 
     let lo = values.reduce((a, b) => Math.min(a, b));
     let hi = values.reduce((a, b) => Math.max(a, b));
-    const log = lo > 0;
+    const log = !linear && lo > 0;
     if (log) {
       lo /= 1.3;
       hi *= 1.3;
     } else {
-      const margin = (hi - lo) * 0.05 || 1;
+      const margin = (hi - lo) * 0.05 || Math.abs(hi) * 0.1 || 1;
       lo -= margin;
       hi += margin;
     }
@@ -114,7 +121,7 @@ export function createLossChart(container) {
     const bottom = PAD.top + plotH;
 
     svg.setAttribute('aria-label',
-      `Training loss per optimizer step. Step ${last[0]} of ${maxStep}, loss ${fmtLoss(last[1])}.`);
+      `${description} per optimizer step. Step ${last[0]} of ${maxStep}, ${label.toLowerCase()} ${fmtValue(last[1])}.`);
 
     // Grid, ticks and axis titles.
     (log ? logTicks(lo, hi) : linearTicks(lo, hi, 5)).forEach((t) => {
@@ -131,9 +138,9 @@ export function createLossChart(container) {
     el('text', {
       class: 'loss-chart__tick', 'text-anchor': 'middle',
       transform: `translate(12 ${PAD.top + plotH / 2}) rotate(-90)`,
-    }, svg, log ? 'Loss (log scale)' : 'Loss');
+    }, svg, log ? `${label} (log scale)` : label);
 
-    // Loss line, broken where the loss is not finite.
+    // Line, broken where the value is not finite.
     let path = '';
     let pen = 'M';
     thin(points, maxStep, Math.floor(plotW)).forEach(([step, v]) => {
@@ -161,7 +168,7 @@ export function createLossChart(container) {
       marked = points[a];
       const px = x(marked[0]);
       el('line', { class: 'loss-chart__cursor', x1: px, x2: px, y1: PAD.top, y2: bottom }, svg);
-      tooltip.textContent = `Step ${marked[0]} · loss ${fmtLoss(marked[1])}`;
+      tooltip.textContent = `Step ${marked[0]} · ${label.toLowerCase()} ${fmtValue(marked[1])}`;
       tooltip.hidden = false;
       const half = tooltip.offsetWidth / 2;
       tooltip.style.left = `${Math.min(Math.max(px, half), width - half)}px`;

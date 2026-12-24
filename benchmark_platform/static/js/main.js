@@ -8,11 +8,14 @@
 //   training-view.js  percentage, loss curve and log of the current run
 //   loss-chart.js   loss per optimizer step, drawn as SVG
 //   metrics-tab.js  "Results": load JSON, filter, render table
+//   history-dialog.js  "Results": loss, learning rate and steps of one run
  
 import { initTabs } from './tabs.js';
 import { initRunTab } from './run-tab.js';
 import { initMetricsTab, ensureMetricsLoaded } from './metrics-tab.js';
+import { initHistoryDialog } from './history-dialog.js';
  
 initRunTab();
 initMetricsTab();
+initHistoryDialog();
 initTabs({ onMetricTabShown: ensureMetricsLoaded });

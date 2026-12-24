@@ -508,9 +508,75 @@ button.is-running .dial {
 }
 
 .bm-filterbar {
-  max-width: 260px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
   margin-bottom: 18px;
 }
+
+.bm-filterbar .field { flex: 0 1 240px; }
+
+.bm-metrics { position: relative; }
+
+.bm-metrics__label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+/* Looks like the select elements next to it. */
+.bm-metrics__summary {
+  list-style: none;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 11px 12px;
+  font-family: var(--font-mono);
+  font-size: 13.5px;
+  line-height: normal;
+  cursor: pointer;
+}
+
+.bm-metrics__summary::-webkit-details-marker { display: none; }
+
+.bm-metrics__summary::after {
+  content: "";
+  float: right;
+  width: 6px;
+  height: 6px;
+  margin: 4px 3px 0 8px;
+  border: solid var(--text-dim);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.bm-metrics__menu {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 4px);
+  left: 0;
+  min-width: 100%;
+  padding: 10px 12px;
+  background: var(--panel-raised);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.field .bm-metrics__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  font-weight: 400;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.bm-metrics__option input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.bm-metrics__menu .secondary-btn { margin-top: 8px; }
 
 .bm-table-wrap {
   border: 1px solid var(--border);
@@ -558,6 +624,44 @@ button.is-running .dial {
 
 .bm-table td.bm-table__id {
   color: var(--accent);
+  font-weight: 600;
+}
+
+.bm-table__btn {
+  margin: 0;
+  padding: 3px 10px;
+  font-size: 12px;
+}
+
+/* ==================================================================
+   Training history dialog
+   ================================================================== */
+
+.history {
+  width: min(900px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 24px 28px;
+  overflow: auto;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.history::backdrop { background: rgba(0, 0, 0, 0.6); }
+
+.history__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.history__header .secondary-btn { margin: 0; }
+
+.history__title {
+  margin: 0;
+  font-size: 20px;
   font-weight: 600;
 }
 

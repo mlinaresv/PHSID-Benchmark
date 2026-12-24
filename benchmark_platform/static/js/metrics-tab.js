@@ -3,7 +3,7 @@
 //
 // Loads a metrics JSON (see BENCHMARK_METRICS_PATH in config.js), normalizes
 // it into a list of entries, and renders it as a table that can be filtered
-// by system.
+// by system and track, with a choice of the metrics shown.
 
 import {
   BENCHMARK_METRICS_PATH,
@@ -12,6 +12,7 @@ import {
   PER_DIM_LABELS,
   TRACK_LABELS,
 } from './config.js';
+import { openHistory } from './history-dialog.js';
 import { escapeHtml, fmtNumber } from './utils.js';
 
 // ---------------------------------------------------------------
@@ -19,12 +20,18 @@ import { escapeHtml, fmtNumber } from './utils.js';
 // ---------------------------------------------------------------
 const bmContent = document.getElementById('bm-content');
 const bmSystemFilter = document.getElementById('bm-system-filter');
+const bmTrackFilter = document.getElementById('bm-track-filter');
+const bmMetricFilter = document.getElementById('bm-metric-filter');
+const bmMetricSummary = document.getElementById('bm-metric-summary');
+const bmMetricOptions = document.getElementById('bm-metric-options');
+const bmMetricAll = document.getElementById('bm-metric-all');
 
 // ---------------------------------------------------------------
 // State
 // ---------------------------------------------------------------
 let loadedOnce = false; // true once the table has been loaded (reset on failure)
 let allEntries = [];    // every entry from the JSON, before filtering
+const hiddenMetrics = new Set(); // metrics unticked by the user; the rest are shown
 
 // ---------------------------------------------------------------
 // Data normalization
@@ -71,26 +78,39 @@ function normalizeEntries(json) {
 }
 
 // ---------------------------------------------------------------
-// System filter
+// Filters
 // ---------------------------------------------------------------
 
-// Rebuild the filter dropdown from the systems present in the data,
-// keeping the previous selection if it is still valid.
-function populateSystemFilter(entries) {
-  const systems = [...new Set(entries.map((e) => e.system).filter((s) => s !== ''))].sort();
-  const current = bmSystemFilter.value;
+// Rebuild a filter dropdown from the values present in the data, keeping the
+// previous selection if it is still valid.
+function populateFilter(select, allLabel, values, labels = {}) {
+  const options = [...new Set(values.filter((v) => v !== ''))].sort();
+  const current = select.value;
 
-  bmSystemFilter.innerHTML = '<option value="">All systems</option>' +
-    systems.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
-
-  if (systems.includes(current)) {
-    bmSystemFilter.value = current;
-  }
+  select.innerHTML = `<option value="">${allLabel}</option>` +
+    options.map((v) => `<option value="${escapeHtml(v)}">${escapeHtml(labels[v] || v)}</option>`).join('');
+  select.value = options.includes(current) ? current : '';
 }
 
-function filterEntries(entries, system) {
-  if (!system) return entries;
-  return entries.filter((e) => e.system === system);
+function populateFilters() {
+  populateFilter(bmSystemFilter, 'All systems', allEntries.map((e) => e.system));
+  populateFilter(bmTrackFilter, 'All tracks', allEntries.map((e) => e.track), TRACK_LABELS);
+}
+
+// Entries left by the system and track filters.
+function visibleEntries() {
+  const system = bmSystemFilter.value;
+  const track = bmTrackFilter.value;
+  return allEntries.filter((e) => (!system || e.system === system) && (!track || e.track === track));
+}
+
+const metricLabel = (key) => METRIC_LABELS[key] || PER_DIM_LABELS[key] || key;
+
+// One checkbox per metric that has a value in the visible entries.
+function renderMetricOptions(keys) {
+  bmMetricOptions.innerHTML = keys.map((key) =>
+    `<label class="bm-metrics__option"><input type="checkbox" value="${escapeHtml(key)}"` +
+    `${hiddenMetrics.has(key) ? '' : ' checked'}>${escapeHtml(metricLabel(key))}</label>`).join('');
 }
 
 // ---------------------------------------------------------------
@@ -142,24 +162,30 @@ function filesCell(submissionId) {
     `<a class="bm-link" href="${base}&file=hparams" download>Hparams</a></td>`;
 }
 
-function renderTable(entries) {
+// Button that opens the training history of a submission.
+function trainingCell(submissionId) {
+  if (!submissionId) return '<td>—</td>';
+  return `<td><button type="button" class="secondary-btn bm-table__btn" ` +
+    `data-submission="${escapeHtml(submissionId)}">View</button></td>`;
+}
+
+function renderTable(entries, columns) {
   if (!entries.length) {
-    bmContent.innerHTML = '<div class="bm-empty">No submissions match this filter.</div>';
+    bmContent.innerHTML = '<div class="bm-empty">No submissions match these filters.</div>';
     return;
   }
 
-  const { scalarCols, perDimCols } = buildColumns(entries);
+  const shown = (key) => !hiddenMetrics.has(key);
+  const scalarCols = columns.scalarCols.filter(shown);
+  const perDimCols = columns.perDimCols.filter(shown);
 
   // Header row.
   let html = '<div class="bm-table-wrap"><table class="bm-table"><thead><tr>';
   html += '<th>ID</th><th>System</th><th>Track</th>';
-  scalarCols.forEach((key) => {
-    html += `<th>${escapeHtml(METRIC_LABELS[key] || key)}</th>`;
+  [...scalarCols, ...perDimCols].forEach((key) => {
+    html += `<th>${escapeHtml(metricLabel(key))}</th>`;
   });
-  perDimCols.forEach((key) => {
-    html += `<th>${escapeHtml(PER_DIM_LABELS[key] || key)}</th>`;
-  });
-  html += '<th>Files</th></tr></thead><tbody>';
+  html += '<th>Files</th><th>Training</th></tr></thead><tbody>';
 
   // One row per entry.
   entries.forEach(({ id, system, track, submissionId, diverged, metrics, metadata }) => {
@@ -181,6 +207,7 @@ function renderTable(entries) {
     });
 
     html += filesCell(submissionId);
+    html += trainingCell(submissionId);
     html += '</tr>';
   });
 
@@ -188,17 +215,27 @@ function renderTable(entries) {
   bmContent.innerHTML = html;
 }
 
+// Apply every filter to the loaded entries. The checkboxes are left alone when
+// one of them caused the change, so it keeps the keyboard focus.
+function refreshTable({ keepOptions = false } = {}) {
+  const entries = visibleEntries();
+  const columns = buildColumns(entries);
+  const keys = [...columns.scalarCols, ...columns.perDimCols];
+
+  if (!keepOptions) renderMetricOptions(keys);
+  const count = keys.filter((key) => !hiddenMetrics.has(key)).length;
+  bmMetricSummary.textContent = `${count} of ${keys.length} shown`;
+  renderTable(entries, columns);
+}
+
 function renderMetrics(json) {
   allEntries = normalizeEntries(json);
 
+  populateFilters();
+  refreshTable();
   if (!allEntries.length) {
-    bmSystemFilter.innerHTML = '<option value="">All systems</option>';
     bmContent.innerHTML = '<div class="bm-empty">No submissions found in this file.</div>';
-    return;
   }
-
-  populateSystemFilter(allEntries);
-  renderTable(filterEntries(allEntries, bmSystemFilter.value));
 }
 
 // ---------------------------------------------------------------
@@ -229,10 +266,36 @@ async function loadBenchmarkMetrics() {
 // Public API
 // ---------------------------------------------------------------
 
-// Called once at startup: re-render the table when the filter changes.
+// Called once at startup: re-render the table when a filter changes, and open
+// the training history of a run from its button.
 export function initMetricsTab() {
-  bmSystemFilter.addEventListener('change', () => {
-    renderTable(filterEntries(allEntries, bmSystemFilter.value));
+  bmSystemFilter.addEventListener('change', () => refreshTable());
+  bmTrackFilter.addEventListener('change', () => refreshTable());
+
+  bmMetricOptions.addEventListener('change', (e) => {
+    if (e.target.checked) hiddenMetrics.delete(e.target.value);
+    else hiddenMetrics.add(e.target.value);
+    refreshTable({ keepOptions: true });
+  });
+  bmMetricAll.addEventListener('click', () => {
+    hiddenMetrics.clear();
+    refreshTable();
+  });
+  // Close the list of metrics like a normal dropdown.
+  document.addEventListener('click', (e) => {
+    if (!bmMetricFilter.contains(e.target)) bmMetricFilter.open = false;
+  });
+  bmMetricFilter.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    bmMetricFilter.open = false;
+    bmMetricSummary.focus();
+  });
+
+  // The table is rebuilt on every change, so listen on its container.
+  bmContent.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-submission]');
+    const entry = btn && allEntries.find((x) => x.submissionId === btn.dataset.submission);
+    if (entry) openHistory(entry);
   });
 }
 
