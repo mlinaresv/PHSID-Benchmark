@@ -5,33 +5,10 @@
 // where points is [[step, value|null], ...]. The value axis is logarithmic while
 // every value is positive, and linear otherwise or with the option linear: true.
 
-const NS = 'http://www.w3.org/2000/svg';
+import { el, fmtLoss, linearTicks } from './svg-utils.js';
+
 const HEIGHT = 300;
 const PAD = { top: 14, right: 16, bottom: 40, left: 66 };
-
-function el(name, attrs, parent, text) {
-  const node = document.createElementNS(NS, name);
-  Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
-  if (text !== undefined) node.textContent = text;
-  if (parent) parent.appendChild(node);
-  return node;
-}
-
-export function fmtLoss(v) {
-  if (v === null || v === undefined) return 'not finite';
-  if (v !== 0 && (Math.abs(v) < 1e-3 || Math.abs(v) >= 1e4)) return v.toExponential(2);
-  return String(Number(v.toPrecision(4)));
-}
-
-// Round values (1, 2 or 5 times a power of ten) covering [lo, hi].
-function linearTicks(lo, hi, count) {
-  const raw = (hi - lo) / count;
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  const size = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= raw * 0.999);
-  const ticks = [];
-  for (let i = Math.ceil(lo / size); i * size <= hi * (1 + 1e-9); i += 1) ticks.push(i * size);
-  return ticks;
-}
 
 function logTicks(lo, hi) {
   const from = Math.floor(Math.log10(lo));

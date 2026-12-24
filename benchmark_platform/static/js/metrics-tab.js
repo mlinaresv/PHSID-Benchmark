@@ -5,15 +5,10 @@
 // it into a list of entries, and renders it as a table that can be filtered
 // by system and track, with a choice of the metrics shown.
 
-import {
-  BENCHMARK_METRICS_PATH,
-  METRIC_COLUMN_ORDER,
-  METRIC_LABELS,
-  PER_DIM_LABELS,
-  TRACK_LABELS,
-} from './config.js';
+import { BENCHMARK_METRICS_PATH, TRACK_LABELS } from './config.js';
+import { openCompare } from './compare-dialog.js';
 import { openHistory } from './history-dialog.js';
-import { escapeHtml, fmtNumber } from './utils.js';
+import { buildColumns, escapeHtml, fmtNumber, isMissing, metricLabel } from './utils.js';
 
 // ---------------------------------------------------------------
 // DOM references
@@ -25,6 +20,7 @@ const bmMetricFilter = document.getElementById('bm-metric-filter');
 const bmMetricSummary = document.getElementById('bm-metric-summary');
 const bmMetricOptions = document.getElementById('bm-metric-options');
 const bmMetricAll = document.getElementById('bm-metric-all');
+const bmCompareBtn = document.getElementById('bm-compare-btn');
 
 // ---------------------------------------------------------------
 // State
@@ -104,8 +100,6 @@ function visibleEntries() {
   return allEntries.filter((e) => (!system || e.system === system) && (!track || e.track === track));
 }
 
-const metricLabel = (key) => METRIC_LABELS[key] || PER_DIM_LABELS[key] || key;
-
 // One checkbox per metric that has a value in the visible entries.
 function renderMetricOptions(keys) {
   bmMetricOptions.innerHTML = keys.map((key) =>
@@ -116,32 +110,6 @@ function renderMetricOptions(keys) {
 // ---------------------------------------------------------------
 // Table rendering
 // ---------------------------------------------------------------
-
-const isMissing = (v) => v === undefined || v === null;
-
-// Work out which columns to show: known scalar metrics first (in the
-// preferred order), then any other scalar metrics, then per-dimension ones.
-// A metric that is null/missing in every visible entry gets no column.
-function buildColumns(entries) {
-  const scalarSeen = new Set();
-  const perDimSeen = new Set();
-
-  entries.forEach(({ metrics }) => {
-    Object.entries(metrics).forEach(([key, val]) => {
-      if (isMissing(val)) return;
-      if (key.endsWith('_per_dim')) perDimSeen.add(key);
-      else scalarSeen.add(key);
-    });
-  });
-
-  const scalarCols = [
-    ...METRIC_COLUMN_ORDER.filter((k) => scalarSeen.has(k)),
-    ...[...scalarSeen].filter((k) => !METRIC_COLUMN_ORDER.includes(k)),
-  ];
-  const perDimCols = [...perDimSeen];
-
-  return { scalarCols, perDimCols };
-}
 
 // Tooltip text for the ID cell, built from the entry's metadata.
 function metadataTooltip(metadata) {
@@ -280,6 +248,9 @@ export function initMetricsTab() {
   bmMetricAll.addEventListener('click', () => {
     hiddenMetrics.clear();
     refreshTable();
+  });
+  bmCompareBtn.addEventListener('click', () => {
+    openCompare(allEntries, { system: bmSystemFilter.value, track: bmTrackFilter.value });
   });
   // Close the list of metrics like a normal dropdown.
   document.addEventListener('click', (e) => {

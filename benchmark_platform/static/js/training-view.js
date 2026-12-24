@@ -2,7 +2,8 @@
 // status, percentage of the training completed, loss curve and console output.
 
 import { PHASE_LABELS, STATUS_LABELS } from './config.js';
-import { createLossChart, fmtLoss } from './loss-chart.js';
+import { createLossChart } from './loss-chart.js';
+import { fmtLoss } from './svg-utils.js';
 
 export function createTrainingView() {
   const byId = (id) => document.getElementById(id);

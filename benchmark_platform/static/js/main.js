@@ -9,13 +9,18 @@
 //   loss-chart.js   loss per optimizer step, drawn as SVG
 //   metrics-tab.js  "Results": load JSON, filter, render table
 //   history-dialog.js  "Results": loss, learning rate and steps of one run
+//   compare-dialog.js  "Results": choose runs and metrics to compare
+//   compare-charts.js  radar and bar charts of that comparison
+//   svg-utils.js    helpers shared by the charts
  
 import { initTabs } from './tabs.js';
 import { initRunTab } from './run-tab.js';
 import { initMetricsTab, ensureMetricsLoaded } from './metrics-tab.js';
 import { initHistoryDialog } from './history-dialog.js';
+import { initCompareDialog } from './compare-dialog.js';
  
 initRunTab();
 initMetricsTab();
 initHistoryDialog();
+initCompareDialog();
 initTabs({ onMetricTabShown: ensureMetricsLoaded });

@@ -177,6 +177,7 @@
             </div>
           </details>
         </div>
+        <button type="button" class="secondary-btn bm-filterbar__btn" id="bm-compare-btn">Compare runs</button>
       </div>
  
       <div id="bm-content">
@@ -231,6 +232,43 @@
   </div>
 </dialog>
  
+<!-- ==== COMPARISON OF RUNS (opened from the results section) ==== -->
+<dialog class="history compare" id="compare-dialog" aria-labelledby="compare-heading">
+  <div class="history__header">
+    <h2 class="history__title" id="compare-heading">Compare runs</h2>
+    <button type="button" class="secondary-btn" id="compare-close">Close</button>
+  </div>
+
+  <div class="compare__controls">
+    <div class="field">
+      <label for="compare-system">System</label>
+      <select id="compare-system" class="mono"></select>
+      <label for="compare-track">Track</label>
+      <select id="compare-track" class="mono"></select>
+    </div>
+    <div class="field">
+      <span class="bm-metrics__label" id="compare-runs-label">Runs</span>
+      <div class="compare__options" id="compare-runs" role="group" aria-labelledby="compare-runs-label"></div>
+      <span class="hint" id="compare-runs-note" role="status" hidden></span>
+    </div>
+    <div class="field">
+      <span class="bm-metrics__label" id="compare-metrics-label">Metrics</span>
+      <div class="compare__options" id="compare-metrics" role="group" aria-labelledby="compare-metrics-label"></div>
+    </div>
+  </div>
+
+  <div class="bm-empty" id="compare-message" role="status"></div>
+
+  <div id="compare-charts" hidden>
+    <div class="compare__legend" id="compare-legend"></div>
+    <h3 class="train__heading">Overall comparison</h3>
+    <div class="compare__radar" id="compare-radar"></div>
+    <p class="hint" id="compare-radar-note"></p>
+    <h3 class="train__heading">Values by metric (lower is better)</h3>
+    <div class="compare__bars" id="compare-bars"></div>
+  </div>
+</dialog>
+
 <!-- Single entry point: it imports the other modules (see static/js/)-->
  <script type="module" src="{{ url_for('static', filename='js/main.js') }}"></script>
  

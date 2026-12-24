@@ -2,7 +2,8 @@
 // optimizer steps taken, training loss and learning rate.
 
 import { TRACK_LABELS } from './config.js';
-import { createLossChart, fmtLoss } from './loss-chart.js';
+import { createLossChart } from './loss-chart.js';
+import { fmtLoss } from './svg-utils.js';
 
 const NO_HISTORY = 'No training history was saved for this run. Submit it again to record one.';
 const NO_REPORT = 'This script did not report its training. Call report(loss, step, total_steps, learning_rate) after every optimizer step to see it here.';

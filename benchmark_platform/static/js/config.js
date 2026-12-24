@@ -34,6 +34,11 @@ export const METRIC_LABELS = {
 // None of the current metrics are per-dimension; kept for future ones.
 export const PER_DIM_LABELS = {};
  
+// "Compare runs" dialog: one color per run. The order was checked for color
+// blindness on the panel background, so keep it if you add or replace a color.
+export const RUN_COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23'];
+export const MAX_COMPARED_RUNS = RUN_COLORS.length;
+
 // Display names for the benchmark tracks.
 export const TRACK_LABELS = {
   io: 'Input-output',
