@@ -1,6 +1,6 @@
 // config.js — all tweakable settings and constants in one place.
  
-// Metrics JSON shown in the "Benchmark metric" tab.
+// Metrics JSON shown in the "Results" section.
 // Can be a same-origin static path (e.g. "/static/evaluation_results.json")
 // or a public http(s) URL with CORS enabled. Arbitrary server filesystem
 // paths (e.g. /data2/...) are NOT reachable from the browser — for those,
@@ -8,7 +8,7 @@
 // constant at that route (e.g. "/metrics-file").
 export const BENCHMARK_METRICS_PATH = '/static/evaluation_results.json';
  
-// How often (ms) the Run tab polls /status/<job_id>.
+// How often (ms) the submission section polls /status/<job_id>.
 export const POLL_INTERVAL_MS = 700;
  
 // Preferred column order for known scalar metrics; any other metric found
@@ -46,4 +46,11 @@ export const STATUS_LABELS = {
   running: 'Running',
   success: 'Finished',
   error: 'Failed',
+};
+ 
+// Text shown next to the badge while a job is running, for each phase.
+export const PHASE_LABELS = {
+  preparing: 'Preparing the run',
+  training: 'Training',
+  evaluating: 'Training finished, evaluating on the test set',
 };

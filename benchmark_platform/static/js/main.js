@@ -3,9 +3,11 @@
 // Module overview (all in static/js/):
 //   config.js       constants and settings (metrics path, labels, poll interval)
 //   utils.js        small shared helpers (escapeHtml, fmtNumber)
-//   tabs.js         tab switching
-//   run-tab.js      "Run" tab: pick script + system, start job, show live log
-//   metrics-tab.js  "Benchmark metric" tab: load JSON, filter, render table
+//   tabs.js         sidebar navigation between the two sections
+//   run-tab.js      "Add new submission": pick script + system, start and follow the job
+//   training-view.js  percentage, loss curve and log of the current run
+//   loss-chart.js   loss per optimizer step, drawn as SVG
+//   metrics-tab.js  "Results": load JSON, filter, render table
  
 import { initTabs } from './tabs.js';
 import { initRunTab } from './run-tab.js';

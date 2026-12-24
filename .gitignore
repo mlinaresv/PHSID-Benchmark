@@ -22,6 +22,7 @@ benchmark_platform/uploaded_scripts/*
 # Exceptions to the rules above: tracked configs and example.
 !config/*.yaml
 !examples/train.py
+!examples/hparams.yaml
 
 # Generated datasets.
 /data/

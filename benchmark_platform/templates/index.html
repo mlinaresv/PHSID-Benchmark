@@ -11,27 +11,30 @@
 <body>
  
  
-<div class="frame">
+<div class="layout">
  
-  <!-- ==== HEADER ==== -->
-  <header class="frame__header">
-    <div class="eyebrow">BENCHMARK PLATFORM</div>
-    <h1>Port-Hamiltonian System Identification</h1>
-    <p class="subtitle">Point it at a training script, a hyperparameter file and a dataset, then run it.</p>
-  </header>
- 
- 
-  <main class="panel">
- 
-    <!-- ==== TAB BUTTONS ==== -->
-    <div class="tabbar" role="tablist">
-      <button type="button" class="tabbar__btn" id="tab-btn-run" role="tab" aria-selected="true" aria-controls="tab-run">Run</button>
-      <button type="button" class="tabbar__btn" id="tab-btn-metric" role="tab" aria-selected="false" aria-controls="tab-metric">Benchmark metric</button>
+  <!-- ==== SIDEBAR ==== -->
+  <aside class="sidebar">
+    <div class="sidebar__brand">
+      <div class="eyebrow">BENCHMARK PLATFORM</div>
+      <div class="sidebar__name">Port-Hamiltonian System Identification</div>
     </div>
+    <nav class="sidebar__nav" aria-label="Sections">
+      <button type="button" class="sidebar__btn" id="tab-btn-run" aria-current="page">Add new submission</button>
+      <button type="button" class="sidebar__btn" id="tab-btn-metric">Results</button>
+    </nav>
+  </aside>
  
-    <!-- ==== TAB: RUN ==== -->
-    <div class="tabpanel is-active" id="tab-run" role="tabpanel" aria-labelledby="tab-btn-run">
-      <form id="run-form" class="panel__form">
+  <main class="content">
+ 
+    <!-- ==== SECTION: ADD NEW SUBMISSION ==== -->
+    <section class="tabpanel is-active" id="tab-run" aria-labelledby="run-heading">
+      <header class="content__header">
+        <h1 id="run-heading">Add new submission</h1>
+        <p class="subtitle">Point it at a training script, a hyperparameter file and a dataset, then run it.</p>
+      </header>
+ 
+      <form id="run-form" class="panel panel__form">
         <!-- ==== Training script (local file, uploaded on submit) ==== -->
         <div class="field">
           <label for="train_script">Training script</label>
@@ -48,7 +51,7 @@
             >
             <button type="button" class="browse-btn" id="file-picker-btn">Browse</button>
           </div>
-          <span class="hint">Select a Python training script from your local machine. The file will be sent to the server. It must define <code>train(train_data, hparams)</code>.</span>
+          <span class="hint">Select a Python training script from your local machine. The file will be sent to the server. It must define <code>train(train_data, hparams)</code>. Add a <code>report</code> argument and call <code>report(loss, step, total_steps)</code> after every optimizer step to follow the loss live.</span>
         </div>
  
         <!-- ==== Hyperparameters (local YAML file, uploaded on submit) ==== -->
@@ -92,24 +95,65 @@
           <span class="hint">Input-output: only inputs and outputs are available for training and the states are latent. Input-state-output: the states are also available.</span>
         </div>
  
+        <div class="form-error" id="form-error" role="alert" hidden></div>
+ 
         <button type="submit" id="run-btn">
           <span class="dial" aria-hidden="true"></span>
           <span id="run-btn-label">Run training</span>
         </button>
       </form>
  
-      <!-- ==== Live log output ==== -->
-      <section class="console" aria-live="polite">
-        <div class="console__bar">
+      <!-- ==== Shown instead of the form once the run has started ==== -->
+      <div id="training-view" class="panel" hidden>
+        <div class="train__status">
           <span class="status-badge" id="status-badge" data-status="idle">Idle</span>
-          <span class="console__title">Output</span>
+          <span id="train-phase" role="status"></span>
         </div>
-        <pre class="console__body" id="console-body"><span class="console__placeholder">Output will appear here once the run starts.</span></pre>
-      </section>
-    </div>
+        <div class="train__summary" id="train-summary"></div>
  
-    <!-- ==== TAB: BENCHMARK METRIC ==== -->
-    <div class="tabpanel" id="tab-metric" role="tabpanel" aria-labelledby="tab-btn-metric">
+        <div class="train__stats">
+          <div>
+            <div class="train__label">Training completed</div>
+            <div class="train__percent" id="train-percent">—</div>
+          </div>
+          <div>
+            <div class="train__label">Optimizer step</div>
+            <div class="train__value" id="train-step">—</div>
+          </div>
+          <div>
+            <div class="train__label">Training loss</div>
+            <div class="train__value" id="train-loss">—</div>
+          </div>
+        </div>
+        <div class="progress" id="train-progress" role="progressbar" aria-label="Training completed" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress__fill" id="train-progress-fill"></div>
+        </div>
+ 
+        <h2 class="train__heading">Training loss per optimizer step</h2>
+        <div class="loss-chart" id="loss-chart">
+          <div class="loss-chart__placeholder" id="loss-placeholder"></div>
+        </div>
+ 
+        <div class="train__actions" id="train-actions" hidden>
+          <button type="button" id="view-results-btn">View results</button>
+          <button type="button" class="secondary-btn" id="new-submission-btn">New submission</button>
+        </div>
+ 
+        <details class="console" id="console">
+          <summary class="console__bar"><span class="console__title">Console output</span></summary>
+          <pre class="console__body" id="console-body"></pre>
+        </details>
+      </div>
+    </section>
+ 
+    <!-- ==== SECTION: RESULTS ==== -->
+    <section class="tabpanel" id="tab-metric" aria-labelledby="metric-heading">
+      <header class="content__header">
+        <h1 id="metric-heading">Results</h1>
+        <p class="subtitle">Benchmark metrics of every evaluated submission.</p>
+      </header>
+ 
+      <div class="panel">
       <div class="bm-filterbar field">
         <label for="bm-system-filter">Filter by system</label>
         <select id="bm-system-filter" class="mono">
@@ -120,13 +164,13 @@
       <div id="bm-content">
         <div class="bm-empty">Loading metrics…</div>
       </div>
-    </div>
+      </div>
+    </section>
  
+    <footer class="frame__footer">
+      Runs <code>run_training()</code> from <code>benchmark_platform.train.runner</code> in the app's Python environment.
+    </footer>
   </main>
- 
-  <footer class="frame__footer">
-    Runs <code>run_training()</code> from <code>benchmark_platform.train.runner</code> in the app's Python environment.
-  </footer>
 </div>
  
 <!-- Single entry point: it imports the other modules (see static/js/)-->

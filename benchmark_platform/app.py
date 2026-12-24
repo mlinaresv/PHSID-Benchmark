@@ -4,7 +4,8 @@ Training Runner UI
 A small Flask app that wraps benchmark_platform.train.runner.run_training behind
 a form: the user uploads a training script and a hyperparameter YAML file,
 picks a system and a track (input-output or input-state-output), hits "Run",
-and watches the console output stream in live until the job finishes (or fails).
+and watches the training loss, the percentage completed and the console output
+live until the job finishes (or fails).
 
 Run with:
     python -m benchmark_platform.app
@@ -56,7 +57,10 @@ AVAILABLE_SYSTEMS = {
 }
 
 # In-memory job store. Fine for a single-user / internal tool.
-# job = {"status": "running"|"success"|"error", "log": [str, ...], "error": str|None}
+# job = {"status": "running"|"success"|"error", "log": [str, ...], "error": str|None,
+#        "phase": "preparing"|"training"|"evaluating",
+#        "steps": [[step, loss|None], ...],   one entry per reported optimizer step
+#        "total_steps": int|None}
 JOBS = {}
 JOBS_LOCK = threading.Lock()
 
@@ -81,8 +85,23 @@ class _LiveLogWriter(io.TextIOBase):
         pass
 
 
+def _new_job():
+    return {"status": "running", "log": [], "error": None,
+            "phase": "preparing", "steps": [], "total_steps": None}
+
+
 def _run_job(job_id, train_script, train_data_path, hparams_path, track, save_path):
     writer = _LiveLogWriter(job_id)
+
+    def set_phase(phase):
+        with JOBS_LOCK:
+            JOBS[job_id]["phase"] = phase
+
+    def on_step(loss, step, total_steps):
+        with JOBS_LOCK:
+            JOBS[job_id]["steps"].append([step, loss])
+            JOBS[job_id]["total_steps"] = total_steps
+
     try:
         with redirect_stdout(writer), redirect_stderr(writer):
             # Imported here so the app can still start even if
@@ -90,15 +109,18 @@ def _run_job(job_id, train_script, train_data_path, hparams_path, track, save_pa
             from benchmark_platform.train.runner import run_training
 
             print("Initializing training!")
+            set_phase("training")
 
             model = run_training(
                 train_script=Path(train_script),
                 train_data_path=Path(train_data_path) if train_data_path else None,
                 hparams_path=Path(hparams_path),
                 track=track,
+                on_step=on_step,
             )
 
             print("Training finished!")
+            set_phase("evaluating")
 
             from benchmark_platform.train.runner import save_model, load_model
 
@@ -324,7 +346,7 @@ def run():
 
     job_id = uuid.uuid4().hex
     with JOBS_LOCK:
-        JOBS[job_id] = {"status": "running", "log": [], "error": None}
+        JOBS[job_id] = _new_job()
 
     thread = threading.Thread(
         target=_run_job,
@@ -392,6 +414,9 @@ def browse():
 
 @app.route("/status/<job_id>")
 def status(job_id):
+    """Current state of a job. ?since=<n> skips the first n reported steps, so
+    the frontend only downloads the part of the loss curve it does not have."""
+    since = max(request.args.get("since", 0, type=int), 0)
     with JOBS_LOCK:
         job = JOBS.get(job_id)
         if job is None:
@@ -400,7 +425,10 @@ def status(job_id):
         return jsonify({
             "status": job["status"],
             "log": list(job["log"]),
-            "error": job["error"]
+            "error": job["error"],
+            "phase": job["phase"],
+            "steps": job["steps"][since:],
+            "total_steps": job["total_steps"],
         })
 
 

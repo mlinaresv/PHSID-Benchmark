@@ -1,7 +1,7 @@
 # Fixes
 
 Each problem was confirmed on 2026-12-23 by reading the code and, where noted, by running it.
-Ticked items were fixed on 2026-12-23; the rest are open. At the time of the review, Flask and pytest were not installed, so web app items were confirmed from the code only.
+Ticked items were fixed on 2026-12-23 (4.1 on 2026-12-24); the rest are open. At the time of the review, Flask and pytest were not installed, so web app items were confirmed from the code only.
 
 Effort: **small** = a local edit; **medium** = several files or a new test; **large** = a design decision plus changes across the project.
 
@@ -123,7 +123,7 @@ Effort: **small** = a local edit; **medium** = several files or a new test; **la
 
 ## 4. Cosmetic
 
-- [ ] **4.1 New results do not appear until the page is reloaded**
+- [x] **4.1 New results do not appear until the page is reloaded**
   - Files: `benchmark_platform/static/js/metrics-tab.js`
   - Why: the table is fetched only once after a successful load.
   - Effort: small

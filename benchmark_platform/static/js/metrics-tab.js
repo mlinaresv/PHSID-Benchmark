@@ -1,5 +1,5 @@
 
-// metrics-tab.js — the "Benchmark metric" tab.
+// metrics-tab.js — the "Results" section.
 //
 // Loads a metrics JSON (see BENCHMARK_METRICS_PATH in config.js), normalizes
 // it into a list of entries, and renders it as a table that can be filtered
@@ -23,7 +23,7 @@ const bmSystemFilter = document.getElementById('bm-system-filter');
 // ---------------------------------------------------------------
 // State
 // ---------------------------------------------------------------
-let loadedOnce = false; // true once a load has been attempted (reset on failure)
+let loadedOnce = false; // true once the table has been loaded (reset on failure)
 let allEntries = [];    // every entry from the JSON, before filtering
 
 // ---------------------------------------------------------------
@@ -205,17 +205,22 @@ function renderMetrics(json) {
 // Loading
 // ---------------------------------------------------------------
 async function loadBenchmarkMetrics() {
-  loadedOnce = true;
-  bmContent.innerHTML = '<div class="bm-empty">Loading metrics…</div>';
+  // On a refresh, the current table stays visible until the new one arrives.
+  if (!loadedOnce) bmContent.innerHTML = '<div class="bm-empty">Loading metrics…</div>';
 
   try {
     const res = await fetch(BENCHMARK_METRICS_PATH);
+    if (res.status === 404) { // the file is created by the first evaluation
+      bmContent.innerHTML = '<div class="bm-empty">No results yet. Add a submission to see its metrics here.</div>';
+      return;
+    }
     if (!res.ok) {
       throw new Error(`Server responded with ${res.status}`);
     }
     renderMetrics(await res.json());
+    loadedOnce = true;
   } catch (err) {
-    loadedOnce = false; // allow a retry the next time the tab is opened
+    loadedOnce = false;
     bmContent.innerHTML = `<div class="bm-error">Could not load metrics: ${escapeHtml(err.message)}</div>`;
   }
 }
@@ -231,10 +236,8 @@ export function initMetricsTab() {
   });
 }
 
-// Called each time the tab is shown; only fetches the first time
-// (or again after a failed load).
+// Called each time the section is shown. Always fetches, so that runs finished
+// since the last visit appear.
 export function ensureMetricsLoaded() {
-  if (!loadedOnce) {
-    loadBenchmarkMetrics();
-  }
+  loadBenchmarkMetrics();
 }

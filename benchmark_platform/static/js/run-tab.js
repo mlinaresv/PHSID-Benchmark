@@ -1,4 +1,4 @@
-// run-tab.js — the "Run" tab.
+// run-tab.js — the "Add new submission" section.
 //
 // Flow:
 //   1. On load, fetch the list of systems from  GET /systems  and fill the dropdown.
@@ -8,9 +8,12 @@
 //                  POST /upload-hparams  (sends the YAML, returns its server path)
 //                  POST /run             (starts the job, returns a job_id)
 //                  GET  /status/<id>     (polled until the job succeeds or fails)
+//      Once the job has started, the form is replaced by the training view.
 //   4. "Download" fetches the selected system's dataset via  GET /download-data.
  
-import { POLL_INTERVAL_MS, STATUS_LABELS } from './config.js';
+import { POLL_INTERVAL_MS } from './config.js';
+import { showSection } from './tabs.js';
+import { createTrainingView } from './training-view.js';
  
 export function initRunTab() {
   // ---------------------------------------------------------------
@@ -19,8 +22,10 @@ export function initRunTab() {
   const form = document.getElementById('run-form');
   const runBtn = document.getElementById('run-btn');
   const runBtnLabel = document.getElementById('run-btn-label');
-  const statusBadge = document.getElementById('status-badge');
-  const consoleBody = document.getElementById('console-body');
+  const formError = document.getElementById('form-error');
+  const trainingSection = document.getElementById('training-view');
+  const newSubmissionBtn = document.getElementById('new-submission-btn');
+  const viewResultsBtn = document.getElementById('view-results-btn');
   const filePickerBtn = document.getElementById('file-picker-btn');
   const trainScriptInput = document.getElementById('train_script');
   const hparamsPickerBtn = document.getElementById('hparams-picker-btn');
@@ -32,7 +37,7 @@ export function initRunTab() {
   // ---------------------------------------------------------------
   // State
   // ---------------------------------------------------------------
-  let pollTimer = null;       // setInterval handle while a job is being polled
+  const trainingView = createTrainingView();
   let selectedFile = null;    // training script File chosen with the file picker
   let selectedHparams = null; // hyperparameter YAML File chosen with the file picker
  
@@ -40,17 +45,10 @@ export function initRunTab() {
   // UI helpers
   // ---------------------------------------------------------------
  
-  // Update the status badge (idle / running / success / error).
-  function setStatus(status) {
-    statusBadge.dataset.status = status;
-    statusBadge.textContent = STATUS_LABELS[status] || status;
-  }
- 
-  // Replace the console content with the given log lines and scroll to the end.
-  function renderLog(lines) {
-    if (!lines || lines.length === 0) return;
-    consoleBody.textContent = lines.join('\n');
-    consoleBody.scrollTop = consoleBody.scrollHeight;
+  // Show either the form or the training view.
+  function showTraining(visible) {
+    form.hidden = visible;
+    trainingSection.hidden = !visible;
   }
  
   // Put the run button back into its idle state.
@@ -60,50 +58,39 @@ export function initRunTab() {
     runBtn.classList.remove('is-running');
   }
  
-  // Show an error in the badge and console, and re-enable the button.
+  // Show an error under the form, and re-enable the button.
   function showError(message) {
-    setStatus('error');
-    if (message) consoleBody.textContent = message;
+    formError.textContent = message;
+    formError.hidden = false;
     resetButton();
-  }
- 
-  function stopPolling() {
-    if (pollTimer) {
-      clearInterval(pollTimer);
-      pollTimer = null;
-    }
   }
  
   // ---------------------------------------------------------------
   // Job status polling
   // ---------------------------------------------------------------
+ 
+  // Follow a job until it ends. The next request is only sent once the previous
+  // one has been handled, since each asks for the steps not received yet.
   function pollStatus(jobId) {
-    pollTimer = setInterval(async () => {
+    let job = { status: 'running', phase: 'preparing', steps: [], total_steps: null, log: [], error: null };
+ 
+    const poll = async () => {
       try {
-        const res = await fetch(`/status/${jobId}`);
+        const res = await fetch(`/status/${jobId}?since=${job.steps.length}`);
         const data = await res.json();
- 
-        // Server-side error without a job status (e.g. unknown job id).
-        if (data.error && !data.status) {
-          stopPolling();
-          showError(data.error);
-          return;
-        }
- 
-        renderLog(data.log);
- 
-        // Terminal states: stop polling and show the final status.
-        if (data.status === 'success' || data.status === 'error') {
-          stopPolling();
-          setStatus(data.status);
-          resetButton();
-        }
+        if (!res.ok) throw new Error(data.error || `Server responded with ${res.status}`);
+        job = { ...data, steps: job.steps.concat(data.steps) };
       } catch (err) {
-        stopPolling();
-        showError();
+        job = { ...job, status: 'error', error: `Lost track of the run: ${err.message}` };
       }
-    }, POLL_INTERVAL_MS);
+      trainingView.update(job);
+      if (job.status === 'running') setTimeout(poll, POLL_INTERVAL_MS);
+    };
+    poll();
   }
+ 
+  newSubmissionBtn.addEventListener('click', () => showTraining(false));
+  viewResultsBtn.addEventListener('click', () => showSection('metric'));
  
   // ---------------------------------------------------------------
   // Local file pickers (script and hyperparameters)
@@ -184,7 +171,7 @@ export function initRunTab() {
   // ---------------------------------------------------------------
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    stopPolling();
+    formError.hidden = true;
  
     if (!selectedFile) {
       showError('Please select a training script file first.');
@@ -195,6 +182,11 @@ export function initRunTab() {
       return;
     }
  
+    if (!systemSelect.value) {
+      showError('Please select a system first.');
+      return;
+    }
+ 
     const trainDataPath = systemSelect.value;
     const track = trackSelect.value;
  
@@ -202,8 +194,6 @@ export function initRunTab() {
     runBtn.disabled = true;
     runBtnLabel.textContent = 'Uploading…';
     runBtn.classList.add('is-running');
-    setStatus('running');
-    consoleBody.textContent = '';
  
     try {
       // Step 1: upload the script and the hyperparameter files.
@@ -218,8 +208,6 @@ export function initRunTab() {
         showError(hparams.data.error || 'Failed to upload hyperparameters.');
         return;
       }
- 
-      runBtnLabel.textContent = 'Running…';
  
       // Step 2: start the training job using the uploaded files' server paths.
       const res = await fetch('/run', {
@@ -239,7 +227,13 @@ export function initRunTab() {
         return;
       }
  
-      // Step 3: follow the job's progress until it finishes.
+      // Step 3: replace the form with the training view and follow the job.
+      const optionText = (select) => select.options[select.selectedIndex].textContent;
+      trainingView.start([
+        selectedFile.name, selectedHparams.name, optionText(systemSelect), optionText(trackSelect),
+      ].join(' · '));
+      showTraining(true);
+      resetButton();
       pollStatus(data.job_id);
     } catch (err) {
       showError('Could not reach the server.');

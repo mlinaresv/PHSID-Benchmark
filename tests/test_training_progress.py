@@ -1,0 +1,84 @@
+"""Submissions sent through the app must report their loss and progress."""
+
+from __future__ import annotations
+
+import io
+import shutil
+import time
+from pathlib import Path
+
+import pytest
+import yaml
+
+from benchmark_platform import app as app_module
+from tests.test_evaluator import msd_data
+
+EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
+
+NAN_THEN_FAIL = b"""
+def train(train_data, hparams, report):
+    report(0.5, 1, 10)
+    report(float("nan"), 2, 10)
+    raise RuntimeError("boom")
+"""
+
+
+@pytest.fixture
+def submit(tmp_path, monkeypatch):
+    """Submit a script on a small dataset, wait for the job and return (client, job id, status)."""
+    train_path = tmp_path / "data" / "mass_spring" / "train" / "data.h5"
+    test_path = tmp_path / "data" / "mass_spring" / "test" / "data.h5"
+    test_path.parent.mkdir(parents=True)
+    msd_data(train_path, t_end=2.0)
+    shutil.copy(train_path, test_path)
+    (tmp_path / "uploads").mkdir()
+    monkeypatch.setattr(app_module, "UPLOAD_FOLDER", tmp_path / "uploads")
+    monkeypatch.setattr(app_module, "RESULTS_DIR", tmp_path / "results")
+    client = app_module.app.test_client()
+
+    def upload(url, content, name):
+        response = client.post(url, data={"file": (io.BytesIO(content), name)})
+        assert response.status_code == 200, response.get_json()
+        return response.get_json()["path"]
+
+    def run(script, hparams, track):
+        job_id = client.post("/run", json={
+            "train_script": upload("/upload-script", script, "train.py"),
+            "hparams_path": upload("/upload-hparams", yaml.safe_dump(hparams).encode(), "hparams.yaml"),
+            "train_data_path": str(train_path),
+            "track": track,
+        }).get_json()["job_id"]
+        deadline = time.time() + 60
+        while time.time() < deadline:
+            job = client.get(f"/status/{job_id}").get_json()
+            if job["status"] != "running":
+                return client, job_id, job
+            time.sleep(0.1)
+        pytest.fail("the job did not finish")
+
+    return run
+
+
+@pytest.mark.parametrize("track", ["io", "ios"])
+def test_example_reports_every_optimizer_step(submit, track, tmp_path):
+    hparams = yaml.safe_load((EXAMPLES / "hparams.yaml").read_text())
+    hparams.update(steps=5, batch_size=4)
+    client, job_id, job = submit((EXAMPLES / "train.py").read_bytes(), hparams, track)
+
+    assert job["status"] == "success", "\n".join(job["log"])
+    assert job["phase"] == "evaluating"
+    assert job["total_steps"] == 5
+    assert [step for step, _ in job["steps"]] == [1, 2, 3, 4, 5]
+    assert all(loss > 0 for _, loss in job["steps"])
+    assert (tmp_path / "results" / "evaluation_results.json").is_file()
+
+    rest = client.get(f"/status/{job_id}?since=3").get_json()
+    assert rest["steps"] == job["steps"][3:]
+
+
+def test_failed_run_keeps_its_progress_and_nan_is_sent_as_null(submit):
+    _, _, job = submit(NAN_THEN_FAIL, {}, "ios")
+    assert job["status"] == "error"
+    assert "boom" in job["error"]
+    assert job["phase"] == "training"
+    assert job["steps"] == [[1, 0.5], [2, None]]

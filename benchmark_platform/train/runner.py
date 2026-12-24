@@ -1,6 +1,7 @@
 # runner.py
  
 import sys
+import math
 import yaml
 import torch
 import inspect
@@ -8,7 +9,7 @@ import functools
 import torch.nn as nn
 from pathlib import Path
 import importlib.util
-from typing import Optional
+from typing import Callable, Optional
 from benchmark_platform.test.dataset import H5TrajectoryDataset
  
 TRACKS = ("io", "ios")  # input-output  /  input-state-output
@@ -120,20 +121,40 @@ class _IOTrackView(torch.utils.data.Dataset):
         return getattr(self.dataset, name)
  
  
+def _make_report(on_step: Callable):
+    """Build the report() function handed to the user's train(). It checks and
+    converts the values, then calls on_step(loss, step, total_steps)."""
+
+    def report(loss, step, total_steps):
+        loss, step, total_steps = float(loss), int(step), int(total_steps)
+        if total_steps < 1 or step < 1:
+            raise ValueError(
+                f"report() needs step >= 1 and total_steps >= 1, got {step} and {total_steps}"
+            )
+        # NaN and Infinity are not valid JSON: a diverged loss is passed on as None.
+        on_step(loss if math.isfinite(loss) else None, step, total_steps)
+
+    return report
+ 
+ 
 def run_training(
         train_script: Path,
         train_data_path: Path,
         hparams_path: Optional[Path] = None,
         track: str = "ios",
+        on_step: Optional[Callable] = None,
 ):
     """
     Execute user's train.py and return the trained model.
  
     The user's script must define:
-        train(train_data, hparams=None, track=None) -> nn.Module
+        train(train_data, hparams=None, track=None, report=None) -> nn.Module
     `hparams` is the dict loaded from the YAML file, `track` is "io" or "ios".
     On the IO track the model should also define initial_state(u, y), see evaluator.py.
-    Both arguments are optional in the signature; hparams is required if a
+    `report` is a function to call once after every optimizer step, as
+    report(loss, step, total_steps), with step counted from 1. It feeds the loss
+    curve and the percentage shown in the app, through `on_step`.
+    These arguments are optional in the signature; hparams is required if a
     YAML file was provided.
     """
     if track not in TRACKS:
@@ -168,6 +189,10 @@ def run_training(
         )
     if "track" in params or accepts_kwargs:
         call_kwargs["track"] = track
+    if "report" in params or accepts_kwargs:
+        call_kwargs["report"] = _make_report(on_step or (lambda *_: None))
+    else:
+        print("   [note] train() has no 'report' argument: loss and progress will not be shown.")
  
     # Load dataset.....
     print("## Loading the training data...")
