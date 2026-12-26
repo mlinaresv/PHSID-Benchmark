@@ -18,6 +18,15 @@ dev = [
     "pytest>=7.0",
     "matplotlib>=3.7",
 ]
+# For examples/phnn-sindy-kan. pykan does not declare the packages it imports.
+kan = [
+    "pykan==0.2.8",
+    "matplotlib>=3.7",
+    "pandas",
+    "scikit-learn",
+    "sympy",
+    "tqdm",
+]
 
 [build-system]
 requires = ["setuptools>=61.0"]

@@ -23,6 +23,8 @@ benchmark_platform/uploaded_scripts/*
 !config/*.yaml
 !examples/train.py
 !examples/hparams.yaml
+!examples/*/train.py
+!examples/*/hparams.yaml
 
 # Generated datasets.
 /data/
