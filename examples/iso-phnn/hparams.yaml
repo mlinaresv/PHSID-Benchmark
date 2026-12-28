@@ -1,0 +1,38 @@
+# Hyperparameters for examples/iso-phnn/train.py. Upload both files in the app.
+# Every key is required. Write small numbers as 0.001 or 1.0e-3: YAML reads 1e-3 as text.
+# The values are the defaults of the original method (sources/iso-phnn).
+
+seed: 1000
+
+# Scaling, fitted on the training data
+# With normalize_x the learned J and R are not a port-Hamiltonian structure in physical
+# units, so read the power balance, passivity and Hamiltonian scores with care (the state
+# error is unaffected). Set all four to false to get the exact structure.
+normalize_x: true       # states, min-max to [-1, 1]
+normalize_u: false      # inputs, standardized
+normalize_y: false      # outputs, standardized
+normalize_xdot: false   # state derivatives, standardized
+
+# Model
+hidden_dim: 32          # width of every network
+depth: 3                # hidden layers of every network
+J: default              # linear, default, default_kan, sigmoid
+R: default              # linear, quadratic, default, default_kan, sigmoid
+grad_H: gradient        # linear, gradient, gradient_positive, gradient_kan, gradient_kan_positive
+G: mlp                  # linear, mlp, kan
+
+# Optimization
+# 4000 epochs are 3.1 to 7.8 million steps on the benchmark data: about 8 hours (mass
+# spring) to 20 hours (RLC circuit) at 9 ms per step. Use epochs: 5 for a trial run.
+epochs: 4000            # passes over the training data
+batch_size: 256
+learning_rate: 0.001    # peak value, reached after the warmup; then decays to zero (cosine)
+warmup_fraction: 0.1    # share of the steps in which the learning rate rises from zero
+weight_decay: 0.01      # not applied to the constant and linear parametrizations
+
+# Loss: derivative error + output_weight * output error
+loss_fn: normalized_mse # normalized_mse or mse
+output_weight: 0.25
+
+# Logging
+log_every: 50           # epochs between lines printed to the console
