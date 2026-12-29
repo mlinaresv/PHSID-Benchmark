@@ -8,43 +8,38 @@ and watches the training loss, the percentage completed and the console output
 live until the job finishes (or fails).
 
 Run with:
-    python -m benchmark_platform.app
+    phs-benchmark serve
 Then open http://localhost:6006
 
-Requires that 'benchmark_platform' (and PyYAML) is importable in whatever Python
-environment you launch this app with (e.g. activate the right conda/venv first).
+Uploaded scripts run as normal Python code, with your permissions. Only submit
+scripts that you trust.
 """
 
 import io
-import os
 import re
 import json
 import uuid
 import shutil
+import zipfile
 import threading
 import traceback
 from pathlib import Path
-from flask_cors import CORS
+from urllib.parse import urlsplit
 from contextlib import redirect_stdout, redirect_stderr
 from flask import Flask, jsonify, render_template, request, send_file
 
+from benchmark_platform.paths import (
+    CONFIG_DIR, LEADERBOARD_URL, PREDICTIONS_DIR, REPOSITORY_URL, RESULTS_DIR, RESULTS_FILE,
+    SUBMISSIONS_DIR, SYSTEMS, data_path,
+)
+
 app = Flask(__name__)
 
-CORS(app)
+# The server runs uploaded code, so only pages of the app itself may use it.
+LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1"}
 
-# Where the uploaded training scripts / hyperparameter files are stored on the server.
-UPLOAD_FOLDER = Path(__file__).parent / "uploaded_scripts"
-UPLOAD_FOLDER.mkdir(exist_ok=True)
-
-# Where the file browser starts if no path has been picked yet.
-DEFAULT_BROWSE_DIR = str(Path.home())
-
-# Where evaluation_results.json is written. Everything in it is public.
-RESULTS_DIR = Path(__file__).parent / "static"
-
-# Where predictions.npz is written. It contains the reference test trajectories,
-# so this folder must never be served.
-PREDICTIONS_DIR = Path(__file__).parent / "private_results"
+# Uploaded scripts and hyperparameters, one folder per submission.
+UPLOAD_FOLDER = SUBMISSIONS_DIR
 
 # Training history of a submission, stored in its upload folder.
 HISTORY_FILE = "training_history.json"
@@ -53,19 +48,10 @@ HISTORY_FILE = "training_history.json"
 # or input-state-output (states available).
 TRACKS = {"io": "Input-output", "ios": "Input-state-output"}
 
-# Root folder of the datasets. Set PHS_DATA_DIR to use another location.
-DATA_DIR = Path(os.environ.get("PHS_DATA_DIR") or Path(__file__).resolve().parent.parent / "data")
-
-# Available systems and their training sets, laid out as
-# <DATA_DIR>/<system>/train/data.h5, with the test set in <system>/test/data.h5.
+# Available systems and their training sets.
 AVAILABLE_SYSTEMS = {
-    "Mass spring": str(DATA_DIR / "mass_spring" / "train" / "data.h5"),
-    "Pendulum": str(DATA_DIR / "pendulum" / "train" / "data.h5"),
-    "RLC circuit": str(DATA_DIR / "rlc_circuit" / "train" / "data.h5")
+    name: str(data_path(system.folder, "train")) for name, system in SYSTEMS.items()
 }
-
-# Configs the datasets were generated from, see scripts/generate_dataset.py.
-CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
 
 # Number of training trajectories plotted in the "Data" section.
 N_PREVIEW_RUNS = 5
@@ -138,12 +124,18 @@ def _run_job(job_id, train_script, train_data_path, hparams_path, track, save_pa
             # benchmark_platform isn't on the path until the env is right.
             from benchmark_platform.train.runner import run_training
 
+            from phgen.io.dataset_reader import DatasetReader
+
+            train_path = Path(train_data_path)
+            with DatasetReader(train_path) as reader:
+                train_data_id = reader.data_id
+
             print("Initializing training!")
             set_phase("training")
 
             model = run_training(
                 train_script=Path(train_script),
-                train_data_path=Path(train_data_path) if train_data_path else None,
+                train_data_path=train_path,
                 hparams_path=Path(hparams_path),
                 track=track,
                 on_step=on_step,
@@ -169,9 +161,10 @@ def _run_job(job_id, train_script, train_data_path, hparams_path, track, save_pa
 
             evaluate_model(
                 model=eval_model,
-                test_data_path=Path(train_data_path.replace('/train/', '/test/')),
+                test_data_path=train_path.parent.parent / "test" / train_path.name,
                 track=track,
                 submission_id=Path(save_path).name,
+                train_data_id=train_data_id,
                 output_dir=RESULTS_DIR,
                 save_predictions=True,
                 predictions_dir=PREDICTIONS_DIR,
@@ -194,9 +187,36 @@ def _run_job(job_id, train_script, train_data_path, hparams_path, track, save_pa
             JOBS[job_id]["error"] = str(exc)
 
 
+@app.before_request
+def refuse_other_sites():
+    """Keep other websites open in the browser from using the server. The host check
+    stops sites whose name was pointed at this computer (DNS rebinding)."""
+    try:
+        host = urlsplit(f"//{request.host}").hostname
+    except ValueError:
+        host = None
+    if host not in LOCAL_HOSTS:
+        return jsonify({"error": "This server only accepts local requests."}), 403
+    origin = request.headers.get("Origin")
+    if request.method not in ("GET", "HEAD") and origin and urlsplit(origin).netloc != request.host:
+        return jsonify({"error": "Requests from other sites are not allowed."}), 403
+
+
 @app.route("/")
 def index():
-    return render_template("index.html")
+    return render_template("index.html", leaderboard_url=LEADERBOARD_URL,
+                           repository_url=REPOSITORY_URL)
+
+
+@app.route("/results")
+def results():
+    """The metrics of every run, as written by evaluate_model()."""
+    path = Path(RESULTS_DIR) / RESULTS_FILE
+    if not path.is_file():
+        return jsonify({"error": "There are no results yet."}), 404
+    response = send_file(str(path.resolve()), mimetype="application/json")
+    response.headers["Cache-Control"] = "no-store"
+    return response
 
 
 @app.route("/systems")
@@ -248,7 +268,7 @@ def _generation_config(system_name):
     """The config that generates a system's dataset, or {} if there is none."""
     import yaml
     for path in sorted(CONFIG_DIR.glob("*.yaml")):
-        with open(path) as f:
+        with open(path, encoding="utf-8") as f:
             config = yaml.safe_load(f)
         if isinstance(config, dict) and config.get("system") == system_name:
             return config
@@ -282,7 +302,7 @@ def dataset_info():
     if not data_path:
         return jsonify({"error": f"Unknown system: {name}"}), 404
     if not Path(data_path).is_file():
-        return jsonify({"error": f"The training data of {name} is not on the server."}), 404
+        return jsonify({"error": f"The training data of {name} is missing. Run: phs-benchmark data"}), 404
 
     from phgen.core.registry import SYSTEM_REGISTRY
     import phgen.systems  # noqa: F401  (registers the systems)
@@ -337,7 +357,7 @@ def _save_upload(allowed_extensions):
     # Save with a unique folder to avoid collisions. Use the basename only so a
     # crafted filename can't escape the folder.
     submission_folder = UPLOAD_FOLDER / uuid.uuid4().hex
-    submission_folder.mkdir(exist_ok=True)
+    submission_folder.mkdir(parents=True)
     save_path = submission_folder / Path(file.filename).name
     file.save(str(save_path))
 
@@ -362,7 +382,7 @@ def upload_hparams():
     import yaml
     path = Path(response.get_json()["path"])
     try:
-        with open(path, "r") as f:
+        with open(path, "r", encoding="utf-8") as f:
             content = yaml.safe_load(f)
     except yaml.YAMLError as exc:
         return jsonify({"error": f"Invalid YAML: {exc}"}), 400
@@ -418,6 +438,31 @@ def training_history():
     return send_file(str(path.resolve()), mimetype="application/json")
 
 
+@app.route("/export-submission", methods=["POST"])
+def export_submission():
+    """Download a run as a zip for the online leaderboard. Expects JSON with the
+    submission id, method and author, and optionally a description and a link."""
+    from benchmark_platform.leaderboard import LeaderboardError, export_run
+
+    data = request.get_json(force=True)
+    fields = {k: str(data.get(k) or "") for k in ("method", "author", "description", "link")}
+    sid = str(data.get("id") or "")
+    if not _SUBMISSION_ID_RE.fullmatch(sid):
+        return jsonify({"error": "Invalid submission id."}), 400
+    try:
+        files = export_run(sid, **fields, submissions_dir=UPLOAD_FOLDER, results_dir=RESULTS_DIR)
+    except LeaderboardError as exc:
+        return jsonify({"error": str(exc)}), 400
+
+    content = io.BytesIO()
+    with zipfile.ZipFile(content, "w", zipfile.ZIP_DEFLATED) as archive:
+        for name, data in files.items():
+            archive.writestr(name, data)
+    content.seek(0)
+    return send_file(content, mimetype="application/zip", as_attachment=True,
+                     download_name="phs-submission.zip")
+
+
 def _inside_uploads(p: Path) -> bool:
     """True if p resolves to a location inside UPLOAD_FOLDER."""
     try:
@@ -451,6 +496,9 @@ def run():
     if not script_path.is_file() or not hparams_src.is_file():
         return jsonify({"error": "Uploaded file not found on the server."}), 400
 
+    if not train_data_path or not Path(train_data_path).is_file():
+        return jsonify({"error": "The dataset is missing. Run: phs-benchmark data"}), 400
+
     # Everything of a submission lives in the script's folder:
     #   <script>.py, hparams.yaml, model.pth, training_history.json
     save_path = script_path.parent
@@ -480,60 +528,6 @@ def run():
     return jsonify({"job_id": job_id})
 
 
-@app.route("/browse")
-def browse():
-    """
-    List a directory on the server so the frontend can render a simple file 
-    browser. 'path' is the directory to list (defaults to DEFAULT_BROWSE_DIR);
-    'filter' restricts files to a single extension, e.g. filter=py to only 
-    show .py files (directories always show).
-    """
-    raw_path = request.args.get("path") or DEFAULT_BROWSE_DIR
-    file_filter = (request.args.get("filter") or "").lstrip(".").lower()
-
-    try:
-        target = Path(raw_path).expanduser().resolve()
-    except (OSError, RuntimeError):
-        return jsonify({"error": f"Invalid path: {raw_path}"}), 400
-
-    if not target.exists():
-        return jsonify({"error": f"Path does not exist: {target}"}), 404
-
-    # Browsing a file just shows its containing folder.
-    if target.is_file():
-        target = target.parent
-
-    try:
-        raw_entries = list(target.iterdir())
-    except PermissionError:
-        return jsonify({"error": f"Permission denied: {target}"}), 403
-    except OSError as exc:
-        return jsonify({"error": str(exc)}), 400
-
-    dirs, files = [], []
-    for entry in raw_entries:
-        if entry.name.startswith("."):
-            continue
-        try:
-            is_dir = entry.is_dir()
-        except OSError:
-            continue
-        if is_dir:
-            dirs.append(entry)
-        elif not file_filter or entry.name.lower().endswith(f".{file_filter}"):
-            files.append(entry)
-
-    dirs.sort(key=lambda p: p.name.lower())
-    files.sort(key=lambda p: p.name.lower())
-
-    entries = [{"name": p.name, "path": str(p), "type": "dir"} for p in dirs]
-    entries += [{"name": p.name, "path": str(p), "type": "file"} for p in files]
-
-    parent = str(target.parent) if target.parent != target else None
-
-    return jsonify({"path": str(target), "parent": parent, "entries": entries})
-
-
 @app.route("/status/<job_id>")
 def status(job_id):
     """Current state of a job. ?since=<n> skips the first n reported steps, so
@@ -554,5 +548,10 @@ def status(job_id):
         })
 
 
+def serve(port=6006):
+    """Start the server, reachable from this computer only."""
+    app.run(host="127.0.0.1", debug=False, port=port, threaded=True)
+
+
 if __name__ == '__main__':
-    app.run(debug=False, port=6006, threaded=True)
+    serve()

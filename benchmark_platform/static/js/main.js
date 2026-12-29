@@ -9,6 +9,7 @@
 //   loss-chart.js   loss per optimizer step, drawn as SVG
 //   metrics-tab.js  "Results": load JSON, filter, render table
 //   history-dialog.js  "Results": loss, learning rate and steps of one run
+//   export-dialog.js  "Results": download a run as a leaderboard submission
 //   compare-dialog.js  "Results": choose runs and metrics to compare
 //   compare-charts.js  radar and bar charts of that comparison
 //   data-tab.js     "Data": description, plot and download of each training set
@@ -19,11 +20,13 @@ import { initTabs } from './tabs.js';
 import { initRunTab } from './run-tab.js';
 import { initMetricsTab, ensureMetricsLoaded } from './metrics-tab.js';
 import { initHistoryDialog } from './history-dialog.js';
+import { initExportDialog } from './export-dialog.js';
 import { initCompareDialog } from './compare-dialog.js';
 import { chooseSystem, ensureDataLoaded } from './data-tab.js';
  
 initRunTab({ onSystemChosen: chooseSystem });
 initMetricsTab();
 initHistoryDialog();
+initExportDialog();
 initCompareDialog();
 initTabs({ onMetricTabShown: ensureMetricsLoaded, onDataTabShown: ensureDataLoaded });

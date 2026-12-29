@@ -1,0 +1,30 @@
+# Evaluates the models of a leaderboard submission again. This runs code from strangers:
+# keep `pull_request` (never pull_request_target), the read-only token, and no secrets.
+name: Leaderboard submission
+on:
+  pull_request:
+    paths: ["leaderboard/submissions/**"]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      # The checker comes from the base branch, so the pull request cannot change it.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: git fetch origin "pull/${{ github.event.pull_request.number }}/head:submission"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install ".[kan]"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.phs-benchmark/data
+          key: data-${{ hashFiles('phgen/**') }}
+      - run: python scripts/check_pull_request.py ${{ github.event.pull_request.base.sha }} submission

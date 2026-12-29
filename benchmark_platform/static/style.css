@@ -77,6 +77,8 @@ body {
   text-align: left;
 }
 
+.sidebar__link { text-decoration: none; }
+
 .sidebar__btn:hover {
   color: var(--text);
 }
@@ -177,6 +179,8 @@ input[type="text"]::placeholder {
 input[type="text"]:focus {
   border-color: var(--accent);
 }
+
+.bm-link { color: var(--accent); }
 
 /* --- Select dropdown styling --- */
 select {

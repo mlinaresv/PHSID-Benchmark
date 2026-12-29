@@ -19,12 +19,18 @@ benchmark_platform/uploaded_scripts/*
 # Training example.
 *train.py
 
-# Exceptions to the rules above: tracked configs and example.
-!config/*.yaml
-!examples/train.py
-!examples/hparams.yaml
-!examples/*/train.py
-!examples/*/hparams.yaml
+# Exceptions to the rules above: tracked configs, examples and leaderboard submissions.
+!phgen/configs/*.yaml
+!benchmark_platform/examples/train.py
+!benchmark_platform/examples/hparams.yaml
+!benchmark_platform/examples/*/train.py
+!benchmark_platform/examples/*/hparams.yaml
+!leaderboard/submissions/**
+
+# Build outputs.
+/build/
+/dist/
+/_site/
 
 # Generated datasets.
 /data/

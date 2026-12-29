@@ -64,6 +64,7 @@ class H5TrajectoryDataset(Dataset):
         # Open reader to get metadata (close after indexing)
         with DatasetReader(self.h5_path) as reader:
             manifest = reader.manifest()
+            self.data_id = reader.data_id
             all_run_ids = reader.run_ids()
 
             # Filter successful runs if requested

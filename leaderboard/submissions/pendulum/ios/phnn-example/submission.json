@@ -1,0 +1,18 @@
+{
+  "method": "PHNN example",
+  "author": "PHS-Benchmark",
+  "description": "The short example of the platform (examples/train.py) with its default settings.",
+  "link": "",
+  "system": "pendulum",
+  "track": "ios",
+  "metrics": {
+    "sim_rmse": 1.9190404415130615,
+    "passivity_violation": 3.694201950565912e-05,
+    "power_balance_residual": 1.9256001905887388e-05,
+    "state_rmse": 2.111464738845825,
+    "hamiltonian_error": 3.608072519302368
+  },
+  "benchmark_version": "1",
+  "test_data_id": "2d2b28840192275a",
+  "train_data_id": "9f8f2a0db506422d"
+}

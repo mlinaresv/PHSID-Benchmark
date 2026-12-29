@@ -14,7 +14,7 @@ import yaml
 from benchmark_platform import app as app_module
 from tests.test_evaluator import msd_data
 
-EXAMPLES = Path(__file__).resolve().parent.parent / "examples"
+EXAMPLES = Path(__file__).resolve().parent.parent / "benchmark_platform" / "examples"
 
 NAN_THEN_FAIL = b"""
 def train(train_data, hparams, report):

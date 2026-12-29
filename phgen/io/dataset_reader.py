@@ -28,6 +28,12 @@ class DatasetReader:
     def n_runs(self) -> int:
         return sum(1 for k in self._file.keys() if k.startswith("run_"))
 
+    @property
+    def data_id(self) -> str | None:
+        """See phgen.generate.dataset_id. None in files written before it existed."""
+        value = self._file.attrs.get("data_id")
+        return None if value is None else _decode(value)
+
     def run_ids(self) -> list[int]:
         return sorted(
             int(k.split("_")[1]) for k in self._file.keys() if k.startswith("run_")

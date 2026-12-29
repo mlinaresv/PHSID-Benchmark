@@ -1,7 +1,7 @@
 # Fixes
 
 Each problem was confirmed on 2026-12-23 by reading the code and, where noted, by running it.
-Ticked items were fixed on 2026-12-23 (4.1 on 2026-12-24); the rest are open. At the time of the review, Flask and pytest were not installed, so web app items were confirmed from the code only.
+Ticked items were fixed on 2026-12-23 (4.1 on 2026-12-24; 3.1, 3.7 and 4.2 on 2026-12-29); the rest are open. File paths are those of the review: `config/` is now `phgen/configs/` and `examples/` is `benchmark_platform/examples/`. At the time of the review, Flask and pytest were not installed, so web app items were confirmed from the code only.
 
 Effort: **small** = a local edit; **medium** = several files or a new test; **large** = a design decision plus changes across the project.
 
@@ -79,7 +79,7 @@ Effort: **small** = a local edit; **medium** = several files or a new test; **la
 
 ## 3. Makes it harder to extend
 
-- [ ] **3.1 Any website can call the server, which runs uploaded code**
+- [x] **3.1 Any website can call the server, which runs uploaded code**
   - Files: `benchmark_platform/app.py`
   - Why: `CORS(app)` allows every origin and there is no login. The unused `/browse` endpoint also lists server folders. Do this before sharing the app, despite its place in this list.
   - Effort: small
@@ -115,7 +115,7 @@ Effort: **small** = a local edit; **medium** = several files or a new test; **la
   - Effort: small
   - Check: a config can select it, and the same seed gives the same signal.
 
-- [ ] **3.7 There is no README**
+- [x] **3.7 There is no README**
   - Files: `README.md` (new)
   - Why: setup, data layout and the model contract are only described in scattered docstrings.
   - Effort: small. Write it after 1.1 and 1.2.
@@ -129,7 +129,7 @@ Effort: **small** = a local edit; **medium** = several files or a new test; **la
   - Effort: small
   - Check: finish a run, open the metrics tab without reloading, and see the new row.
 
-- [ ] **4.2 Source links are placeholders**
+- [x] **4.2 Source links are placeholders**
   - Files: `SOURCES.md`
   - Why: `URL_OF_PHGEN_PROJECT` and `URL_OF_SECOND_PROJECT` do not say where the code came from.
   - Effort: small. The project owner must supply the URLs.

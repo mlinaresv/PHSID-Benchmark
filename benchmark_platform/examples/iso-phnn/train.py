@@ -9,7 +9,7 @@ the input-output track.
 J (skew-symmetric), R (positive semidefinite), H and G are networks. They are trained on
 sixth-order finite differences of the measured states and on the measured outputs.
 
-Ported from sources/iso-phnn. Differences:
+Ported from the original ISO-pHNN code. Differences:
     - The input is held constant over a step, because the platform calls model(x, u).
       The original interpolates it between samples.
     - normalized_mse is a reconstruction: the original definition was not available.

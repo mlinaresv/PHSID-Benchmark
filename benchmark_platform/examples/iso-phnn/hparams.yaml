@@ -1,6 +1,6 @@
 # Hyperparameters for examples/iso-phnn/train.py. Upload both files in the app.
 # Every key is required. Write small numbers as 0.001 or 1.0e-3: YAML reads 1e-3 as text.
-# The values are the defaults of the original method (sources/iso-phnn).
+# The values are the defaults of the original method.
 
 seed: 1000
 

@@ -17,7 +17,7 @@ from benchmark_platform.train.runner import (
 from tests.test_evaluator import msd_data
 from tests.test_training_progress import submit  # noqa: F401  (fixture)
 
-FOLDER = Path(__file__).resolve().parent.parent / "examples" / "iso-phnn"
+FOLDER = Path(__file__).resolve().parent.parent / "benchmark_platform" / "examples" / "iso-phnn"
 SCRIPT = FOLDER / "train.py"
 SHIPPED = yaml.safe_load((FOLDER / "hparams.yaml").read_text())
 SMALL = {**SHIPPED, "epochs": 3, "batch_size": 128, "hidden_dim": 8}

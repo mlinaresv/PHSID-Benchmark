@@ -7,6 +7,8 @@ distribution) plugs into it without modification.
 
 from __future__ import annotations
 
+import hashlib
+import json
 import logging
 from typing import Any
 
@@ -45,10 +47,44 @@ def _build_control_policy(spec: dict[str, Any] | None, m: int, seed: int | np.ra
     return cls(m=m, **spec)
 
 
+def split_jobs(config: dict[str, Any], n_instances: int | None = None) -> dict[str, dict[str, Any]]:
+    """One generate_dataset() config per split of `config`, by split name.
+
+    Each split gets its own seed (seed, seed + 1, ...) and its name in the output
+    path. n_instances overrides the number of runs of every split. A config without
+    splits gives a single job, named "".
+    """
+    config = dict(config)
+    splits = config.pop("splits", None)
+    if splits is None:
+        return {"": {**config, **({"n_instances": n_instances} if n_instances else {})}}
+    if "{split}" not in config["output_path"]:
+        raise ValueError("output_path must contain '{split}' when the config has splits.")
+    seed = config.get("seed")
+    return {
+        name: {
+            **config,
+            "n_instances": n_instances or n,
+            "seed": None if seed is None else seed + i,
+            "output_path": config["output_path"].replace("{split}", name),
+        }
+        for i, (name, n) in enumerate(splits.items())
+    }
+
+
+def dataset_id(config: dict[str, Any]) -> str | None:
+    """Identifies the data that a config generates, wherever it is written. None
+    without a seed, because the data is then different every time."""
+    if config.get("seed") is None:
+        return None
+    content = {k: v for k, v in config.items() if k != "output_path"}
+    return hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()[:16]
+
+
 def generate_dataset(config: dict[str, Any]) -> str:
     """Generates a full dataset from a config dict and writes it to HDF5.
 
-    See config/mass_spring_damper.yaml for a documented example of the
+    See phgen/configs/mass_spring_damper.yaml for a documented example of the
     expected schema. Returns the output path.
     """
     system_cls = get_system_class(config["system"])
@@ -66,7 +102,7 @@ def generate_dataset(config: dict[str, Any]) -> str:
     run_seeds = np.random.SeedSequence(seed).spawn(n_instances)
 
     n_success, n_fail = 0, 0
-    with DatasetWriter(output_path, mode="w") as writer:
+    with DatasetWriter(output_path, mode="w", data_id=dataset_id(config)) as writer:
         for i, theta in enumerate(param_samples):
             state_seed, control_seed = run_seeds[i].spawn(2)
 

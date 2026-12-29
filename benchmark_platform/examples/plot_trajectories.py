@@ -2,7 +2,7 @@
 """Plots a handful of trajectories from a generated dataset.
 
 Usage:
-    python examples/plot_trajectories.py data/mass_spring/train/data.h5
+    python plot_trajectories.py ~/.phs-benchmark/data/mass_spring/train/data.h5
 """
 
 from __future__ import annotations
@@ -45,5 +45,6 @@ def main(path: str, n_runs_to_plot: int = 5) -> None:
 
 
 if __name__ == "__main__":
-    path = sys.argv[1] if len(sys.argv) > 1 else "data/mass_spring/train/data.h5"
-    main(path)
+    if len(sys.argv) != 2:
+        sys.exit(__doc__)
+    main(sys.argv[1])

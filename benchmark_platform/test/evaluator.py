@@ -43,6 +43,7 @@ from typing import Dict, Union, Optional, Any
  
 import torch
  
+from benchmark_platform.paths import BENCHMARK_VERSION
 from benchmark_platform.test.dataset import H5TrajectoryDataset
  
 TRACKS = ("io", "ios")
@@ -200,6 +201,7 @@ def evaluate_model(
     save_predictions: bool = False,
     predictions_dir: Optional[Union[str, Path]] = None,
     submission_id: Optional[str] = None,
+    train_data_id: Optional[str] = None,
     dt: Optional[float] = None,
     state_key: str = "x",
     input_key: Optional[str] = "u",
@@ -219,6 +221,7 @@ def evaluate_model(
            "ios" -> simulation starts from the reference initial state.
                     Reports passivity_violation, power_balance_residual,
                     state_rmse, hamiltonian_error.
+    train_data_id: identifies the training set, saved with the results.
     dt: sampling time. None = inferred from the dataset's time vector.
     """
     if track not in TRACKS:
@@ -396,13 +399,16 @@ def evaluate_model(
         run_id = f"run_{max(existing, default=0) + 1}"
  
         results[run_id] = {
-            "system": str(test_data_path).split('/')[-3],
+            "system": Path(test_data_path).resolve().parts[-3],
             "track": track,
             "submission_id": submission_id,
             "diverged": diverged,
             "metrics": metrics,
             "metadata": {
                 "test_data": str(test_data_path),
+                "benchmark_version": BENCHMARK_VERSION,
+                "test_data_id": dataset.data_id,
+                "train_data_id": train_data_id,
                 "num_steps": num_steps,
                 "batch_size": batch_size,
                 "dt": dt,
@@ -430,7 +436,4 @@ def evaluate_model(
             np.savez(predictions_path, **arrays)
             print(f"Predictions saved to: {predictions_path}")
  
-    return {"metrics": metrics, "track": track}
-
-
-    
+    return {"metrics": metrics, "track": track, "diverged": diverged, "data_id": dataset.data_id}

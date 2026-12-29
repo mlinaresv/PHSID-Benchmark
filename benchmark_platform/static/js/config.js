@@ -1,12 +1,7 @@
 // config.js — all tweakable settings and constants in one place.
  
-// Metrics JSON shown in the "Results" section.
-// Can be a same-origin static path (e.g. "/static/evaluation_results.json")
-// or a public http(s) URL with CORS enabled. Arbitrary server filesystem
-// paths (e.g. /data2/...) are NOT reachable from the browser — for those,
-// add a Flask route that reads the file and returns JSON, then point this
-// constant at that route (e.g. "/metrics-file").
-export const BENCHMARK_METRICS_PATH = '/static/evaluation_results.json';
+// Metrics JSON shown in the "Results" section, served by app.py.
+export const BENCHMARK_METRICS_PATH = '/results';
  
 // How often (ms) the submission section polls /status/<job_id>.
 export const POLL_INTERVAL_MS = 700;

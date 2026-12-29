@@ -23,6 +23,7 @@
       <button type="button" class="sidebar__btn" id="tab-btn-run" aria-current="page">Add new submission</button>
       <button type="button" class="sidebar__btn" id="tab-btn-metric">Results</button>
       <button type="button" class="sidebar__btn" id="tab-btn-data">Data</button>
+      <a class="sidebar__btn sidebar__link" href="{{ leaderboard_url }}" target="_blank" rel="noopener">Online leaderboard</a>
     </nav>
   </aside>
  
@@ -244,6 +245,38 @@
       <div class="loss-chart__placeholder" id="history-lr-placeholder" hidden></div>
     </div>
   </div>
+</dialog>
+ 
+<!-- ==== EXPORT OF ONE RUN (opened from the results table) ==== -->
+<dialog class="history" id="export-dialog" aria-labelledby="export-heading">
+  <div class="history__header">
+    <div>
+      <h2 class="history__title" id="export-heading">Submit to the online leaderboard</h2>
+      <div class="train__summary" id="export-run"></div>
+    </div>
+    <button type="button" class="secondary-btn" id="export-close">Close</button>
+  </div>
+  <p class="hint">This downloads a zip with your training script, hyperparameters, trained model and metrics. Nothing is sent from here. To publish it, unzip it and add the <code>leaderboard</code> folder to a pull request, as explained in the <a class="bm-link" href="{{ repository_url }}/blob/HEAD/CONTRIBUTING.md" target="_blank" rel="noopener">contribution guide</a>. Everything in the zip will be public.</p>
+  <form id="export-form" class="panel__form">
+    <div class="field">
+      <label for="export-method">Method name</label>
+      <input type="text" id="export-method" maxlength="60" required>
+    </div>
+    <div class="field">
+      <label for="export-author">Author</label>
+      <input type="text" id="export-author" maxlength="100" required>
+    </div>
+    <div class="field">
+      <label for="export-description">Description <span class="optional">(optional)</span></label>
+      <input type="text" id="export-description" maxlength="500">
+    </div>
+    <div class="field">
+      <label for="export-link">Link to a paper or code <span class="optional">(optional)</span></label>
+      <input type="text" id="export-link" maxlength="300" placeholder="https://">
+    </div>
+    <div id="export-message" role="status" hidden></div>
+    <button type="submit">Download submission</button>
+  </form>
 </dialog>
  
 <!-- ==== COMPARISON OF RUNS (opened from the results section) ==== -->

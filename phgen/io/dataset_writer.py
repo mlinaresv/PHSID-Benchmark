@@ -2,7 +2,8 @@
 
 Layout:
 
-    /                                  (root, file-level attrs: created_at, phgen_version)
+    /                                  (root, file-level attrs: created_at, phgen_version,
+                                        data_id: identifies the generating config)
     /run_00000/                        (one group per simulated instance)
         attrs: system_name, params (JSON string), state_names, input_names,
                output_names, x0, success, message, run_id
@@ -39,13 +40,15 @@ import phgen
 
 
 class DatasetWriter:
-    def __init__(self, path: str | Path, mode: str = "w"):
+    def __init__(self, path: str | Path, mode: str = "w", data_id: str | None = None):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self._file = h5py.File(self.path, mode)
         if mode == "w" or "created_at" not in self._file.attrs:
             self._file.attrs["created_at"] = datetime.now(timezone.utc).isoformat()
             self._file.attrs["phgen_version"] = phgen.__version__
+            if data_id is not None:
+                self._file.attrs["data_id"] = data_id
         self._manifest_rows: list[dict] = []
         self._n_written = self._count_existing_runs()
 

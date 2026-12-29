@@ -1,6 +1,7 @@
 # Config for generating a dataset of mass-spring-damper trajectories.
-# Run from the project root, to write data/mass_spring/{train,test}/data.h5:
-#     python scripts/generate_dataset.py --config config/mass_spring_damper.yaml
+# `phs-benchmark data` generates it where the app looks for it. To write
+# data/mass_spring/{train,test}/data.h5 in the current folder instead:
+#     python scripts/generate_dataset.py --config phgen/configs/mass_spring_damper.yaml
 
 system: mass_spring_damper
 seed: 42

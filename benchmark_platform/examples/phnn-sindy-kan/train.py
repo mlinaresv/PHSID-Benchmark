@@ -2,7 +2,7 @@
 
 Upload it in the app together with examples/phnn-sindy-kan/hparams.yaml, and choose the
 input-state-output track: the method learns from measured states, so it does not run on
-the input-output track. It needs pykan: pip install -e ".[kan]"
+the input-output track. It needs pykan: pip install "phs-benchmark[kan]"
 
     dx/dt = (J(x) - R) grad H(x) + B u,    y = B^T grad H(x)
 
@@ -14,7 +14,6 @@ Three versions of the model are trained together:
 The L version is the result, and the only one that is evaluated.
 
 Training matches derivatives and outputs, in normalized coordinates (see Normalization).
-Ported from sources/phnn-sindy-kan.py.
 """
 
 import copy
@@ -30,7 +29,7 @@ try:
     from kan.KANLayer import KANLayer
 except ImportError as error:
     raise ImportError(
-        f'This submission needs pykan ({error}). Install it with: pip install -e ".[kan]"'
+        f'This submission needs pykan ({error}). Install it with: pip install "phs-benchmark[kan]"'
     ) from error
 
 

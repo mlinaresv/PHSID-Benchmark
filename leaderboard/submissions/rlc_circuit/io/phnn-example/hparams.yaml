@@ -1,0 +1,14 @@
+# Hyperparameters for examples/train.py. Upload both files in the app.
+
+seed: 0
+
+# Model
+hidden: 32            # width of the network inside the Hamiltonian
+latent_dim: 2         # state size on the input-output track
+
+# Optimization
+steps: 600            # number of optimizer steps
+batch_size: 64
+learning_rate: 0.01   # decays to zero over the run (cosine)
+rollout_steps: 10     # samples predicted from each starting state
+log_every: 50         # print the loss to the console every this many steps

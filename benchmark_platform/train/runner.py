@@ -82,7 +82,7 @@ def load_hparams(hparams_path: Optional[Path]) -> dict:
     if not hparams_path.is_file():
         raise TrainingError(f"Hyperparameter file not found: {hparams_path}")
     try:
-        with open(hparams_path, "r") as f:
+        with open(hparams_path, "r", encoding="utf-8") as f:
             hparams = yaml.safe_load(f)
     except yaml.YAMLError as e:
         raise TrainingError(f"Could not parse hyperparameter YAML:\n{e}")

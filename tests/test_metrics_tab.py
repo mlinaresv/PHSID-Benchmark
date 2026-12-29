@@ -134,3 +134,11 @@ def test_only_runs_with_a_submission_offer_their_training_history(tab):
     assert "<th>Files</th><th>Training</th>" in state["table"]
     assert f'data-submission="{"f" * 32}"' in next(r for r in rows if "run_1" in r)
     assert "data-submission" not in next(r for r in rows if "run_2" in r)
+
+
+def test_names_cannot_leave_their_attribute(tab):
+    results = {"run_1": {**RESULTS["run_1"], "submission_id": '" onclick="x', "system": "a"}}
+    [state] = tab(results)
+    assert 'onclick="x' not in state["table"]
+    assert state["table"].count("&quot;") >= 2
+    assert "Export" in state["table"]

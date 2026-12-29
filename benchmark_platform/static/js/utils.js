@@ -2,14 +2,14 @@
 
 import { METRIC_COLUMN_ORDER, METRIC_LABELS, PER_DIM_LABELS } from './config.js';
 
-// Escape a string so it can be safely inserted into innerHTML.
+// Escape a string so it can be safely inserted into innerHTML, also inside a quoted attribute.
 export function escapeHtml(str) {
     const div = document.createElement('div');
     div.textContent = str;
-    return div.innerHTML;
+    return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
   
-  // Format a metric value: integers as-is, floats with 4 decimals,
+  // Format a metric value: integers as-is, floats with 8 decimals,
   // anything non-numeric converted to a string.
   export function fmtNumber(n) {
     if (typeof n !== 'number') return String(n);

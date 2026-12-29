@@ -3,9 +3,11 @@
 
 If the config has `splits`, one file is written per split (e.g. train and test).
 
+For the datasets of the benchmark, use `phs-benchmark data` instead.
+
 Usage:
-    python scripts/generate_dataset.py --config config/mass_spring_damper.yaml
-    python scripts/generate_dataset.py --config config/pendulum.yaml --n-instances 50
+    python scripts/generate_dataset.py --config phgen/configs/mass_spring_damper.yaml
+    python scripts/generate_dataset.py --config phgen/configs/pendulum.yaml --n-instances 50
 """
 
 from __future__ import annotations
@@ -15,7 +17,7 @@ import logging
 
 import yaml
 
-from phgen.generate import generate_dataset
+from phgen.generate import generate_dataset, split_jobs
 
 
 def parse_args() -> argparse.Namespace:
@@ -48,31 +50,17 @@ def main() -> None:
     with open(args.config) as f:
         config = yaml.safe_load(f)
 
-    if args.n_instances is not None:
-        config["n_instances"] = args.n_instances
     if args.output_path is not None:
         config["output_path"] = args.output_path
     if args.seed is not None:
         config["seed"] = args.seed
 
-    splits = config.pop("splits", None)
-    if splits is None:
-        jobs = [config]
-    else:
-        if "{split}" not in config["output_path"]:
-            raise SystemExit("output_path must contain '{split}' when the config has splits.")
-        seed = config.get("seed")
-        jobs = [
-            {
-                **config,
-                "n_instances": args.n_instances or n_instances,
-                "seed": None if seed is None else seed + i,
-                "output_path": config["output_path"].replace("{split}", name),
-            }
-            for i, (name, n_instances) in enumerate(splits.items())
-        ]
+    try:
+        jobs = split_jobs(config, args.n_instances)
+    except ValueError as exc:
+        raise SystemExit(str(exc))
 
-    for job in jobs:
+    for job in jobs.values():
         output_path = generate_dataset(job)
         print(f"Dataset written to: {output_path}")
 

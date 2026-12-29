@@ -40,7 +40,7 @@ def msd_data(path, control=RANDOM_INPUT, dt=0.01, t_end=5.0):
 
 def config_data(name, path, n_instances=4):
     """A small dataset from one of the shipped configs, and the parameters of its first run."""
-    config = yaml.safe_load((ROOT / "config" / f"{name}.yaml").read_text())
+    config = yaml.safe_load((ROOT / "phgen" / "configs" / f"{name}.yaml").read_text())
     config.update(n_instances=n_instances, output_path=str(path))
     generate_dataset(config)
     with DatasetReader(path) as reader:

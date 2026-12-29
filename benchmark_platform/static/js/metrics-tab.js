@@ -7,6 +7,7 @@
 
 import { BENCHMARK_METRICS_PATH, TRACK_LABELS } from './config.js';
 import { openCompare } from './compare-dialog.js';
+import { openExport } from './export-dialog.js';
 import { openHistory } from './history-dialog.js';
 import { buildColumns, escapeHtml, fmtNumber, isMissing, metricLabel } from './utils.js';
 
@@ -137,6 +138,13 @@ function trainingCell(submissionId) {
     `data-submission="${escapeHtml(submissionId)}">View</button></td>`;
 }
 
+// Button that exports a submission for the online leaderboard.
+function exportCell(submissionId, diverged) {
+  if (!submissionId || diverged) return '<td>—</td>';
+  return `<td><button type="button" class="secondary-btn bm-table__btn" ` +
+    `data-export="${escapeHtml(submissionId)}">Export</button></td>`;
+}
+
 function renderTable(entries, columns) {
   if (!entries.length) {
     bmContent.innerHTML = '<div class="bm-empty">No submissions match these filters.</div>';
@@ -153,7 +161,7 @@ function renderTable(entries, columns) {
   [...scalarCols, ...perDimCols].forEach((key) => {
     html += `<th>${escapeHtml(metricLabel(key))}</th>`;
   });
-  html += '<th>Files</th><th>Training</th></tr></thead><tbody>';
+  html += '<th>Files</th><th>Training</th><th>Leaderboard</th></tr></thead><tbody>';
 
   // One row per entry.
   entries.forEach(({ id, system, track, submissionId, diverged, metrics, metadata }) => {
@@ -176,6 +184,7 @@ function renderTable(entries, columns) {
 
     html += filesCell(submissionId);
     html += trainingCell(submissionId);
+    html += exportCell(submissionId, diverged);
     html += '</tr>';
   });
 
@@ -264,9 +273,12 @@ export function initMetricsTab() {
 
   // The table is rebuilt on every change, so listen on its container.
   bmContent.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-submission]');
-    const entry = btn && allEntries.find((x) => x.submissionId === btn.dataset.submission);
-    if (entry) openHistory(entry);
+    const btn = e.target.closest('[data-submission], [data-export]');
+    if (!btn) return;
+    const id = btn.dataset.submission || btn.dataset.export;
+    const entry = allEntries.find((x) => x.submissionId === id);
+    if (entry && btn.dataset.export) openExport(entry);
+    else if (entry) openHistory(entry);
   });
 }
 
