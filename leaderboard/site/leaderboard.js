@@ -6,6 +6,7 @@
 
 import { TRACK_LABELS } from './config.js';
 import { initCompareDialog, openCompare } from './compare-dialog.js';
+import { initHparamsDialog, openHparams } from './hparams-dialog.js';
 import { buildColumns, fmtNumber, isMissing, metricLabel } from './utils.js';
 
 const byId = (id) => document.getElementById(id);
@@ -59,6 +60,7 @@ function render() {
     button.addEventListener('click', () => { sortKey = key; render(); });
     head.appendChild(node('th', key === sortKey ? { 'aria-sort': 'ascending' } : {}, button));
   });
+  head.appendChild(node('th', { text: 'Hyperparameters' }));
   head.appendChild(node('th', { text: 'Files' }));
 
   const body = node('tbody');
@@ -67,6 +69,9 @@ function render() {
     scalarCols.forEach((key) => {
       row.appendChild(node('td', { text: isMissing(e.metrics[key]) ? '—' : fmtNumber(e.metrics[key]) }));
     });
+    const view = node('button', { type: 'button', className: 'secondary-btn bm-table__btn', text: 'View' });
+    view.addEventListener('click', () => openHparams(e, `${e.path}/hparams.yaml`));
+    row.appendChild(node('td', {}, view));
     const links = FILES.map(([text, file]) => node('a', { text, href: `${e.path}/${file}`, download: '' }));
     row.appendChild(node('td', { className: 'lb-links' }, ...links));
     body.appendChild(row);
@@ -91,6 +96,7 @@ function updateTracks() {
 
 export async function start() {
   initCompareDialog();
+  initHparamsDialog();
   byId('lb-compare').addEventListener('click', () => {
     openCompare(entries, { system: byId('lb-system').value, track: byId('lb-track').value });
   });

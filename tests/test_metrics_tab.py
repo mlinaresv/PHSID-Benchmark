@@ -128,12 +128,14 @@ def test_metrics_can_be_hidden_and_shown_again(tab):
     assert shown == start
 
 
-def test_only_runs_with_a_submission_offer_their_training_history(tab):
+def test_only_runs_with_a_submission_offer_their_history_and_hyperparameters(tab):
     [state] = tab(RESULTS)
     rows = state["table"].split("<tr>")
     assert "<th>Files</th><th>Training</th>" in state["table"]
     assert f'data-submission="{"f" * 32}"' in next(r for r in rows if "run_1" in r)
     assert "data-submission" not in next(r for r in rows if "run_2" in r)
+    assert f'data-hparams="{"f" * 32}"' in next(r for r in rows if "run_1" in r)
+    assert "data-hparams" not in next(r for r in rows if "run_2" in r)
 
 
 def test_names_cannot_leave_their_attribute(tab):

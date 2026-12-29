@@ -195,6 +195,7 @@ def test_site_lists_the_submissions_safely(bundle, tmp_path):
     assert methods == ["Best", entry["id"], "Evil"]  # lowest error first, missing values last
     assert "<b>x</b>" in [n["text"] for n in nodes]  # shown as text
     hrefs = [n["href"] for n in nodes if n.get("href")]
+    assert [n["text"] for n in nodes if n["tag"] == "button"].count("View") == 3  # hyperparameters
     assert f"{entry['path']}/train.py" in hrefs and not any("javascript" in h for h in hrefs)
 
 

@@ -637,6 +637,8 @@ button.is-running .dial {
   font-weight: 600;
 }
 
+.bm-table__files .bm-link + .bm-link { margin-left: 12px; }
+
 .bm-table__btn {
   margin: 0;
   padding: 3px 10px;
@@ -674,6 +676,22 @@ button.is-running .dial {
   font-size: 20px;
   font-weight: 600;
 }
+
+/* Hyperparameter file of a run, in a dialog with the .history styles. */
+.hparams {
+  margin: 20px 0 0;
+  padding: 16px;
+  overflow-x: auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.hparams__key { color: var(--accent); }
+.hparams__comment { color: var(--text-dim); }
 
 /* ==================================================================
    Comparison dialog (on top of the .history styles)

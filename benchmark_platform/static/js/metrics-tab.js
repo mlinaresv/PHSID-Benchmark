@@ -9,6 +9,7 @@ import { BENCHMARK_METRICS_PATH, TRACK_LABELS } from './config.js';
 import { openCompare } from './compare-dialog.js';
 import { openExport } from './export-dialog.js';
 import { openHistory } from './history-dialog.js';
+import { openHparams } from './hparams-dialog.js';
 import { buildColumns, escapeHtml, fmtNumber, isMissing, metricLabel } from './utils.js';
 
 // ---------------------------------------------------------------
@@ -121,14 +122,16 @@ function metadataTooltip(metadata) {
   return escapeHtml(text);
 }
 
+const fileUrl = (submissionId, file) =>
+  `/download-submission?id=${encodeURIComponent(submissionId)}&file=${file}`;
+
 // "Script | Hyperparameters" download links for a submission. Runs that were
 // saved before submission ids existed have no files to offer.
 function filesCell(submissionId) {
   if (!submissionId) return '<td>—</td>';
-  const base = `/download-submission?id=${encodeURIComponent(submissionId)}`;
   return `<td class="bm-table__files">` +
-    `<a class="bm-link" href="${base}&file=script" download>Script</a>` +
-    `<a class="bm-link" href="${base}&file=hparams" download>Hparams</a></td>`;
+    `<a class="bm-link" href="${fileUrl(submissionId, 'script')}" download>Script</a>` +
+    `<a class="bm-link" href="${fileUrl(submissionId, 'hparams')}" download>Hparams</a></td>`;
 }
 
 // Button that opens the training history of a submission.
@@ -136,6 +139,13 @@ function trainingCell(submissionId) {
   if (!submissionId) return '<td>—</td>';
   return `<td><button type="button" class="secondary-btn bm-table__btn" ` +
     `data-submission="${escapeHtml(submissionId)}">View</button></td>`;
+}
+
+// Button that shows the hyperparameters of a submission.
+function hparamsCell(submissionId) {
+  if (!submissionId) return '<td>—</td>';
+  return `<td><button type="button" class="secondary-btn bm-table__btn" ` +
+    `data-hparams="${escapeHtml(submissionId)}">View</button></td>`;
 }
 
 // Button that exports a submission for the online leaderboard.
@@ -161,7 +171,7 @@ function renderTable(entries, columns) {
   [...scalarCols, ...perDimCols].forEach((key) => {
     html += `<th>${escapeHtml(metricLabel(key))}</th>`;
   });
-  html += '<th>Files</th><th>Training</th><th>Leaderboard</th></tr></thead><tbody>';
+  html += '<th>Files</th><th>Training</th><th>Hyperparameters</th><th>Leaderboard</th></tr></thead><tbody>';
 
   // One row per entry.
   entries.forEach(({ id, system, track, submissionId, diverged, metrics, metadata }) => {
@@ -184,6 +194,7 @@ function renderTable(entries, columns) {
 
     html += filesCell(submissionId);
     html += trainingCell(submissionId);
+    html += hparamsCell(submissionId);
     html += exportCell(submissionId, diverged);
     html += '</tr>';
   });
@@ -244,7 +255,7 @@ async function loadBenchmarkMetrics() {
 // ---------------------------------------------------------------
 
 // Called once at startup: re-render the table when a filter changes, and open
-// the training history of a run from its button.
+// the dialogs of a run from its buttons.
 export function initMetricsTab() {
   bmSystemFilter.addEventListener('change', () => refreshTable());
   bmTrackFilter.addEventListener('change', () => refreshTable());
@@ -273,11 +284,12 @@ export function initMetricsTab() {
 
   // The table is rebuilt on every change, so listen on its container.
   bmContent.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-submission], [data-export]');
+    const btn = e.target.closest('[data-submission], [data-hparams], [data-export]');
     if (!btn) return;
-    const id = btn.dataset.submission || btn.dataset.export;
+    const id = btn.dataset.submission || btn.dataset.hparams || btn.dataset.export;
     const entry = allEntries.find((x) => x.submissionId === id);
     if (entry && btn.dataset.export) openExport(entry);
+    else if (entry && btn.dataset.hparams) openHparams(entry, fileUrl(id, 'hparams'));
     else if (entry) openHistory(entry);
   });
 }

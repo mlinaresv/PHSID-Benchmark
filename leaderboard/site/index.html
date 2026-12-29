@@ -35,6 +35,18 @@
   </div>
 </main>
 
+<dialog class="history" id="hparams-dialog" aria-labelledby="hparams-heading">
+  <div class="history__header">
+    <div>
+      <h2 class="history__title" id="hparams-heading">Hyperparameters</h2>
+      <div class="train__summary" id="hparams-run"></div>
+    </div>
+    <button type="button" class="secondary-btn" id="hparams-close">Close</button>
+  </div>
+  <div class="bm-empty" id="hparams-message" role="status"></div>
+  <pre class="hparams" id="hparams-code" tabindex="0" aria-labelledby="hparams-heading" hidden></pre>
+</dialog>
+
 <dialog class="history compare" id="compare-dialog" aria-labelledby="compare-heading">
   <div class="history__header">
     <h2 class="history__title" id="compare-heading">Compare methods</h2>
