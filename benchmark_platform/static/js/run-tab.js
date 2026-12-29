@@ -15,7 +15,8 @@ import { POLL_INTERVAL_MS } from './config.js';
 import { showSection } from './tabs.js';
 import { createTrainingView } from './training-view.js';
  
-export function initRunTab() {
+// onSystemChosen(name) is called when a system is picked in the dropdown.
+export function initRunTab({ onSystemChosen } = {}) {
   // ---------------------------------------------------------------
   // DOM references
   // ---------------------------------------------------------------
@@ -138,6 +139,9 @@ export function initRunTab() {
   // The Download button is only enabled once a system is selected.
   systemSelect.addEventListener('change', () => {
     downloadDataBtn.disabled = !systemSelect.value;
+    const option = systemSelect.options[systemSelect.selectedIndex];
+    const name = option && option.dataset.systemName;
+    if (name && onSystemChosen) onSystemChosen(name);
   });
  
   downloadDataBtn.addEventListener('click', () => {

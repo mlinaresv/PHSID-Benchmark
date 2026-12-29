@@ -15,6 +15,7 @@ const content = document.getElementById('data-content');
 const loaded = {};     // system name -> response of /dataset-info
 let systems = null;    // system names, once loaded
 let current = null;    // name of the system shown
+let chosen = null;     // system to show the next time the section is opened
 
 // ---------------------------------------------------------------
 // Formulas (MathML)
@@ -177,6 +178,11 @@ async function showSystem(name) {
   }
 }
 
+// Show this system the next time the section is opened. Nothing is loaded before.
+export function chooseSystem(name) {
+  chosen = name;
+}
+
 // Called each time the section is shown. Loads what is missing, so that opening
 // the section again retries after an error.
 export async function ensureDataLoaded() {
@@ -198,6 +204,7 @@ export async function ensureDataLoaded() {
       systemsBar.appendChild(btn);
     });
   }
-  const name = current || systems[0];
-  if (name && !loaded[name]) await showSystem(name);
+  const name = chosen || current || systems[0];
+  chosen = null; // a system clicked in this section is kept from now on
+  if (name && (name !== current || !loaded[name])) await showSystem(name);
 }

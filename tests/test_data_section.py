@@ -150,7 +150,8 @@ import('./data-tab.js').then(async (tab) => {
   await tab.ensureDataLoaded();
   snapshot();
   for (const name of clicks) {
-    if (name === 'reopen') await tab.ensureDataLoaded();
+    if (name.startsWith('choose ')) tab.chooseSystem(name.slice(7));
+    else if (name === 'reopen') await tab.ensureDataLoaded();
     else bar().find((b) => b.textContent === name).listeners.click();
     await new Promise((done) => setTimeout(done, 20));
     snapshot();
@@ -188,3 +189,33 @@ def test_tabs_load_each_system_once_and_show_errors(client, train_path, tmp_path
     assert sum("Mass" in url for url in reopened["requests"]) == 1
     # A failed system is requested again.
     assert sum("Pendulum" in url for url in retried["requests"]) == 2
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="needs Node")
+def test_system_chosen_in_the_run_section_is_shown_on_opening(client, train_path, tmp_path):
+    good = client.get("/dataset-info?system=Mass spring").get_json()
+    responses = {
+        "/systems": {"systems": [{"name": n} for n in ("Mass spring", "Pendulum")]},
+        "/dataset-info?system=Mass spring": good,
+        "/dataset-info?system=Pendulum": {**good, "name": "Pendulum"},
+    }
+    js = tmp_path / "js"
+    shutil.copytree(JS_DIR, js)
+    (js / "package.json").write_text('{"type": "module"}')
+    (js / "check.js").write_text(SCRIPT)
+    clicks = ["choose Pendulum", "reopen", "Mass spring", "reopen", "choose Pendulum", "reopen"]
+    result = subprocess.run(["node", "--unhandled-rejections=strict", "check.js", json.dumps([responses, clicks])],
+                            cwd=js, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    _, chosen, opened, _, kept, _, again = json.loads(result.stdout)
+
+    # Choosing loads nothing until the section is opened.
+    assert not any("Pendulum" in url for url in chosen["requests"])
+    assert opened["pressed"] == ["Pendulum"]
+    assert "/download-data?system=Pendulum" in opened["content"]
+    # A system clicked in the section stays until another one is chosen.
+    assert kept["pressed"] == ["Mass spring"]
+    # Already loaded, but it has to be drawn again.
+    assert again["pressed"] == ["Pendulum"]
+    assert "/download-data?system=Pendulum" in again["content"]
+    assert sum("Pendulum" in url for url in again["requests"]) == 1

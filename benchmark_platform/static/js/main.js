@@ -20,9 +20,9 @@ import { initRunTab } from './run-tab.js';
 import { initMetricsTab, ensureMetricsLoaded } from './metrics-tab.js';
 import { initHistoryDialog } from './history-dialog.js';
 import { initCompareDialog } from './compare-dialog.js';
-import { ensureDataLoaded } from './data-tab.js';
+import { chooseSystem, ensureDataLoaded } from './data-tab.js';
  
-initRunTab();
+initRunTab({ onSystemChosen: chooseSystem });
 initMetricsTab();
 initHistoryDialog();
 initCompareDialog();
