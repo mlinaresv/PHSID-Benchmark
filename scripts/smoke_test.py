@@ -92,7 +92,7 @@ def main():
     args = parser.parse_args()
 
     # The user's own packages and settings must not help.
-    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PHS_DATA_DIR", "VIRTUAL_ENV")}
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH", "PYTHONDONTWRITEBYTECODE", "PHS_DATA_DIR", "VIRTUAL_ENV")}
     with tempfile.TemporaryDirectory() as temp:
         temp = Path(temp).resolve()
         work = temp / "work"

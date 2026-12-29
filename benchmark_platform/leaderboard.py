@@ -12,6 +12,8 @@ from __future__ import annotations
 import json
 import math
 import re
+import shutil
+import tempfile
 from pathlib import Path
 
 from benchmark_platform.paths import (
@@ -216,8 +218,12 @@ def verify(folder: Path, test_data: Path | None = None) -> dict:
     from benchmark_platform.train.runner import load_model
 
     try:
-        model = load_model(folder / "train.py", folder / "model.pth")
-        result = evaluate_model(model, test_data, track=info["track"])
+        # In a copy, because importing train.py leaves a __pycache__ folder next to it.
+        with tempfile.TemporaryDirectory() as temp:
+            for name in ("train.py", "model.pth"):
+                shutil.copy(folder / name, temp)
+            model = load_model(Path(temp) / "train.py", Path(temp) / "model.pth")
+            result = evaluate_model(model, test_data, track=info["track"])
     except Exception as exc:
         raise LeaderboardError(f"The model could not be evaluated: {type(exc).__name__}: {exc}") from exc
     problems = compare_metrics(info["metrics"], result["metrics"])

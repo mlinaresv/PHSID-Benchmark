@@ -69,6 +69,14 @@ def test_exported_run_is_reproduced_and_has_no_local_paths(bundle, run, tmp_path
     assert str(tmp_path).encode() not in (bundle / "model.pth").read_bytes()
 
 
+def test_verifying_leaves_the_folder_as_it_was(bundle, run, monkeypatch):
+    monkeypatch.setattr(sys, "dont_write_bytecode", False)  # the default of Python
+    before = sorted(p.name for p in bundle.iterdir())
+    for _ in range(2):
+        verify(bundle, run.test_data)
+        assert sorted(p.name for p in bundle.iterdir()) == before
+
+
 def test_changed_metrics_or_weights_are_rejected(bundle, run):
     good = json.loads((bundle / "submission.json").read_text())["metrics"]
     for metrics in ({**good, "state_rmse": good["state_rmse"] * 0.9}, {**good, "sim_rmse": None}):
