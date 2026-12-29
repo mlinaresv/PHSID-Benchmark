@@ -33,8 +33,8 @@ EXAMPLES_DIR = Path(__file__).resolve().parent / "examples"
 # different versions cannot be compared.
 BENCHMARK_VERSION = "1"
 
-LEADERBOARD_URL = "https://mlinaresv.github.io/PHS-Benchmark/"
-REPOSITORY_URL = "https://github.com/mlinaresv/PHS-Benchmark"
+LEADERBOARD_URL = "https://mlinaresv.github.io/PHSID-Benchmark/"
+REPOSITORY_URL = "https://github.com/mlinaresv/PHSID-Benchmark"
 
 
 class System(NamedTuple):

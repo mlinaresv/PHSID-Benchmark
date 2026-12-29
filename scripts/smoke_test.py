@@ -6,7 +6,7 @@ the package built from this checkout (or --install another one). Only needs Pyth
 
 Usage:
     python scripts/smoke_test.py
-    python scripts/smoke_test.py --install git+https://github.com/mlinaresv/PHS-Benchmark
+    python scripts/smoke_test.py --install git+https://github.com/mlinaresv/PHSID-Benchmark
 """
 
 from __future__ import annotations

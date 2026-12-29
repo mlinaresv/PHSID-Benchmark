@@ -5,7 +5,7 @@ your computer against three simulated systems, and compare its scores with other
 
 - **Systems:** mass-spring-damper, pendulum, RLC circuit.
 - **Tracks:** input-output (`io`, the states are hidden) and input-state-output (`ios`).
-- **Leaderboard:** <https://mlinaresv.github.io/PHS-Benchmark/>
+- **Leaderboard:** <https://mlinaresv.github.io/PHSID-Benchmark/>
 
 ## Install
 
@@ -18,7 +18,7 @@ pip install phs-benchmark
 Or the current version from GitHub:
 
 ```bash
-pip install git+https://github.com/mlinaresv/PHS-Benchmark
+pip install git+https://github.com/mlinaresv/PHSID-Benchmark
 ```
 
 On Linux, pip downloads PyTorch with GPU support, which takes several GB. For the much smaller CPU
@@ -92,7 +92,7 @@ Press **Export** next to a run and follow [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Development
 
 ```bash
-git clone https://github.com/mlinaresv/PHS-Benchmark && cd PHS-Benchmark
+git clone https://github.com/mlinaresv/PHSID-Benchmark && cd PHSID-Benchmark
 pip install -e ".[dev,kan]"
 python -m pytest
 python scripts/smoke_test.py   # installs and uses the package as a new user would

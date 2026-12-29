@@ -22,8 +22,8 @@ dependencies = [
 ]
 
 [project.urls]
-Repository = "https://github.com/mlinaresv/PHS-Benchmark"
-Leaderboard = "https://mlinaresv.github.io/PHS-Benchmark/"
+Repository = "https://github.com/mlinaresv/PHSID-Benchmark"
+Leaderboard = "https://mlinaresv.github.io/PHSID-Benchmark/"
 
 [project.scripts]
 phs-benchmark = "benchmark_platform.cli:main"
