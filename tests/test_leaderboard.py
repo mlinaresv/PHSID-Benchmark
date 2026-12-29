@@ -198,6 +198,12 @@ def test_site_lists_the_submissions_safely(bundle, tmp_path):
     assert f"{entry['path']}/train.py" in hrefs and not any("javascript" in h for h in hrefs)
 
 
+def test_site_without_submissions(tmp_path):
+    (tmp_path / "submissions").mkdir()
+    assert build(tmp_path / "submissions", tmp_path / "site") == []
+    assert json.loads((tmp_path / "site" / "leaderboard.json").read_text()) == []
+
+
 def test_site_leaves_out_invalid_submissions(bundle, tmp_path, capsys):
     edit(bundle, benchmark_version="0")
     assert build(bundle.parents[2], tmp_path / "site") == []

@@ -208,13 +208,24 @@ def index():
                            repository_url=REPOSITORY_URL)
 
 
+def _has_history(run):
+    sid = str(run.get("submission_id"))
+    return bool(_SUBMISSION_ID_RE.fullmatch(sid)) and (Path(UPLOAD_FOLDER) / sid / HISTORY_FILE).is_file()
+
+
 @app.route("/results")
 def results():
-    """The metrics of every run, as written by evaluate_model()."""
+    """The metrics of the runs made on this computer: those that still have their
+    training history, which the app saves for every run before evaluating it."""
     path = Path(RESULTS_DIR) / RESULTS_FILE
-    if not path.is_file():
+    runs = {}
+    if path.is_file():
+        with open(path) as f:
+            runs = {run_id: run for run_id, run in json.load(f).items() if _has_history(run)}
+    if not runs:
         return jsonify({"error": "There are no results yet."}), 404
-    response = send_file(str(path.resolve()), mimetype="application/json")
+    # Not jsonify, which would sort the runs by name (run_10 before run_2).
+    response = app.response_class(json.dumps(runs), mimetype="application/json")
     response.headers["Cache-Control"] = "no-store"
     return response
 

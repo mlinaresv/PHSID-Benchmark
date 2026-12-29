@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import shutil
 import subprocess
@@ -91,11 +92,28 @@ def test_pages_only_answer_to_local_names(client):
     assert client.get("/browse").status_code == 404
 
 
-def test_results_are_served_from_the_results_folder(client, tmp_path, monkeypatch):
+def test_results_lists_only_runs_with_a_training_history(client, tmp_path, monkeypatch):
     monkeypatch.setattr(app_module, "RESULTS_DIR", tmp_path)
+    monkeypatch.setattr(app_module, "UPLOAD_FOLDER", tmp_path / "submissions")
     assert client.get("/results").status_code == 404
-    (tmp_path / paths.RESULTS_FILE).write_text('{"run_1": {}}')
-    assert client.get("/results").get_json() == {"run_1": {}}
+
+    # Runs from elsewhere: no id, an invalid id, no folder, and a folder without a history.
+    runs = {"run_1": {}, "run_2": {"submission_id": "../other"},
+            "run_3": {"submission_id": "a" * 32}, "run_4": {"submission_id": "b" * 32}}
+    for folder in ("other", "b" * 32):
+        (tmp_path / "submissions" / folder).mkdir(parents=True)
+    (tmp_path / "submissions" / "other" / app_module.HISTORY_FILE).write_text("{}")
+    results_file = tmp_path / paths.RESULTS_FILE
+    results_file.write_text(json.dumps(runs))
+    assert client.get("/results").status_code == 404
+
+    own = {"run_9": {"submission_id": "c" * 32}, "run_10": {"submission_id": "d" * 32}}
+    for run in own.values():
+        folder = tmp_path / "submissions" / run["submission_id"]
+        folder.mkdir()
+        (folder / app_module.HISTORY_FILE).write_text("{}")
+    results_file.write_text(json.dumps({**runs, **own}))
+    assert list(json.loads(client.get("/results").data).items()) == list(own.items())
 
 
 def test_data_id_depends_on_the_data_and_not_on_the_path(tmp_path):

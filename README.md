@@ -37,7 +37,9 @@ phs-benchmark serve               # start the app
 ```
 
 Open <http://localhost:6006>, choose `examples/train.py` and `examples/hparams.yaml`, a system and a
-track, and press **Run training**. The scores appear under **Results**.
+track, and press **Run training**. The scores appear under **Results**, which
+lists only the runs made on your computer. The online leaderboard is separate: it shows what users chose
+to submit.
 
 > **Submitted scripts run as normal Python code with your permissions.** Only run scripts that you
 > trust. The app only accepts connections from your own computer.

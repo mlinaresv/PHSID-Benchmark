@@ -144,6 +144,11 @@ def main():
                 except OSError:
                     time.sleep(0.5)
             check_pages(base)
+            try:
+                urllib.request.urlopen(base + "/results", timeout=60).close()
+                raise AssertionError("A new installation already has results.")
+            except urllib.error.HTTPError as exc:
+                assert exc.code == 404, exc
             for track in ("ios", "io"):
                 step(f"Training the example on the {track} track")
                 train(base, work / "examples", track)
