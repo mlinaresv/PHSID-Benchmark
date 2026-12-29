@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from phgen.core.base import PortHamiltonianSystem
+from phgen.core.base import PortHamiltonianSystem, SystemInfo
 from phgen.core.registry import register_system
 
 
@@ -22,6 +22,37 @@ class MassSpringDamper(PortHamiltonianSystem):
     output_names = ("v",)  # velocity, the power-conjugate output to F_ext
 
     required_params = ("mass", "stiffness", "damping")
+
+    info = SystemInfo(
+        title="Mass-spring-damper",
+        description=(
+            "A mass attached to a linear spring and a viscous damper, pushed by an external "
+            "force. It is a linear system: without input, it oscillates and settles at rest."
+        ),
+        states={
+            "q": ("q", "position"),
+            "p": ("p", "momentum"),
+        },
+        inputs={
+            "F_ext": ("F", "external force"),
+        },
+        outputs={
+            "v": ("v", "velocity"),
+        },
+        symbols={
+            "mass": ("m", "mass"),
+            "stiffness": ("k", "spring stiffness"),
+            "damping": ("c", "damping coefficient"),
+        },
+        hamiltonian=(
+            "<mi>H</mi><mo>(</mo><mi>q</mi><mo>,</mo><mi>p</mi><mo>)</mo><mo>=</mo>"
+            "<mfrac><mrow><mn>1</mn></mrow><mrow><mn>2</mn></mrow></mfrac><mi>k</mi><msup><mi>q</mi><mn>2</mn></msup>"
+            "<mo>+</mo><mfrac><mrow><msup><mi>p</mi><mn>2</mn></msup></mrow><mrow><mn>2</mn><mi>m</mi></mrow></mfrac>"
+        ),
+        J=[["0", "1"], ["-1", "0"]],
+        R=[["0", "0"], ["0", "c"]],
+        G=[["0"], ["1"]],
+    )
 
     def _validate_params(self) -> None:
         for key in self.required_params:

@@ -198,6 +198,7 @@ def evaluate_model(
     device: Optional[torch.device] = None,
     output_dir: Optional[Union[str, Path]] = None,
     save_predictions: bool = False,
+    predictions_dir: Optional[Union[str, Path]] = None,
     submission_id: Optional[str] = None,
     dt: Optional[float] = None,
     state_key: str = "x",
@@ -423,8 +424,11 @@ def evaluate_model(
             for k in ("x_hat", "x", "y_hat", "y"):
                 if cat(k) is not None:
                     arrays[k] = cat(k)
-            np.savez(output_dir / "predictions.npz", **arrays)
-            print(f"Predictions saved to: {output_dir / 'predictions.npz'}")
+            # The arrays include the reference test data.
+            predictions_path = Path(predictions_dir or output_dir) / "predictions.npz"
+            predictions_path.parent.mkdir(parents=True, exist_ok=True)
+            np.savez(predictions_path, **arrays)
+            print(f"Predictions saved to: {predictions_path}")
  
     return {"metrics": metrics, "track": track}
 

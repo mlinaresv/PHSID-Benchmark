@@ -35,6 +35,29 @@ class PHSystemMetadata:
     params: dict[str, Any] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class SystemInfo:
+    """Readable description of a system, shown in the "Data" section of the app.
+
+    `J`, `R` and `G` are written with the symbols of `symbols`; an entry is "0",
+    "1" or a symbol, optionally with a leading "-".
+    """
+
+    title: str
+    description: str
+    #: Component name -> (symbol, meaning), in the order of `state_names`, etc.
+    states: dict[str, tuple[str, str]]
+    inputs: dict[str, tuple[str, str]]
+    outputs: dict[str, tuple[str, str]]
+    #: Parameter name -> (symbol, meaning).
+    symbols: dict[str, tuple[str, str]]
+    #: H(x) as the content of a MathML <math> element.
+    hamiltonian: str
+    J: list[list[str]]
+    R: list[list[str]]
+    G: list[list[str]]
+
+
 class PortHamiltonianSystem(ABC):
     """Abstract base class for a physical port-Hamiltonian system.
 
@@ -50,6 +73,8 @@ class PortHamiltonianSystem(ABC):
     state_names: tuple[str, ...] = ()
     input_names: tuple[str, ...] = ()
     output_names: tuple[str, ...] = ()
+    #: Optional description for people, overridden by subclasses.
+    info: SystemInfo | None = None
 
     def __init__(self, params: dict[str, Any]):
         self.params = dict(params)

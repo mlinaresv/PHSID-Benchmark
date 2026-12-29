@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from phgen.core.base import PortHamiltonianSystem
+from phgen.core.base import PortHamiltonianSystem, SystemInfo
 from phgen.core.registry import register_system
 
 
@@ -25,6 +25,38 @@ class Pendulum(PortHamiltonianSystem):
     output_names = ("theta_dot",)
 
     required_params = ("mass", "length", "gravity", "damping")
+
+    info = SystemInfo(
+        title="Damped pendulum",
+        description=(
+            "A pendulum with viscous friction, driven by an external torque. The gravity term "
+            "makes it nonlinear: the period depends on the amplitude of the swing."
+        ),
+        states={
+            "theta": ("θ", "angle from the downward vertical"),
+            "p": ("p", "angular momentum"),
+        },
+        inputs={
+            "tau_ext": ("τ", "external torque"),
+        },
+        outputs={
+            "theta_dot": ("ω", "angular velocity"),
+        },
+        symbols={
+            "mass": ("m", "mass"),
+            "length": ("l", "length"),
+            "gravity": ("g", "gravitational acceleration"),
+            "damping": ("b", "friction coefficient"),
+        },
+        hamiltonian=(
+            "<mi>H</mi><mo>(</mo><mi>θ</mi><mo>,</mo><mi>p</mi><mo>)</mo><mo>=</mo>"
+            "<mfrac><mrow><msup><mi>p</mi><mn>2</mn></msup></mrow><mrow><mn>2</mn><mi>m</mi><msup><mi>l</mi><mn>2</mn></msup></mrow></mfrac>"
+            "<mo>+</mo><mi>m</mi><mi>g</mi><mi>l</mi><mo>(</mo><mn>1</mn><mo>−</mo><mi>cos</mi><mi>θ</mi><mo>)</mo>"
+        ),
+        J=[["0", "1"], ["-1", "0"]],
+        R=[["0", "0"], ["0", "b"]],
+        G=[["0"], ["1"]],
+    )
 
     def _validate_params(self) -> None:
         for key in self.required_params:

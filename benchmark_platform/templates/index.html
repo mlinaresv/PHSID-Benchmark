@@ -22,6 +22,7 @@
     <nav class="sidebar__nav" aria-label="Sections">
       <button type="button" class="sidebar__btn" id="tab-btn-run" aria-current="page">Add new submission</button>
       <button type="button" class="sidebar__btn" id="tab-btn-metric">Results</button>
+      <button type="button" class="sidebar__btn" id="tab-btn-data">Data</button>
     </nav>
   </aside>
  
@@ -186,6 +187,19 @@
       </div>
     </section>
  
+    <!-- ==== SECTION: DATA (filled in by data-tab.js) ==== -->
+    <section class="tabpanel" id="tab-data" aria-labelledby="data-heading">
+      <header class="content__header">
+        <h1 id="data-heading">Data</h1>
+        <p class="subtitle">The physical systems and the training sets simulated from them.</p>
+      </header>
+
+      <div class="data__systems" id="data-systems" role="group" aria-label="System"></div>
+      <div class="panel" id="data-content" aria-live="polite">
+        <div class="bm-empty">Loading systems…</div>
+      </div>
+    </section>
+
     <footer class="frame__footer">
       Runs <code>run_training()</code> from <code>benchmark_platform.train.runner</code> in the app's Python environment.
     </footer>

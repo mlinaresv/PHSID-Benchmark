@@ -768,6 +768,93 @@ button.is-running .dial {
 }
 
 /* ==================================================================
+   Data section
+   ================================================================== */
+
+.data__systems {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.data__system {
+  margin: 0;
+  padding: 9px 16px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.data__system:hover { color: var(--text); }
+
+.data__system[aria-pressed="true"] {
+  background: var(--panel-raised);
+  border-color: var(--accent-dim);
+  color: var(--accent);
+}
+
+.data__download { text-decoration: none; }
+
+.data__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+  gap: 0 40px;
+}
+
+.data__columns > div { min-width: 0; }
+
+.data__text {
+  margin: 20px 0 0;
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.data__math {
+  display: grid;
+  gap: 14px;
+  overflow-x: auto;
+  font-size: 17px;
+}
+
+.data__math math { math-style: normal; }
+.data__math > math { text-align: left; margin: 0; }
+
+.data__matrices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+}
+
+.data__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.data__table th,
+.data__table td {
+  padding: 7px 12px 7px 0;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.data__table th { font-weight: 500; white-space: nowrap; }
+.data__table td:last-child { color: var(--text-dim); }
+.data__table tr:last-child > * { border-bottom: none; }
+
+.data__plot { min-height: 40px; margin-bottom: 12px; }
+
+.data__line {
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+/* ==================================================================
    Training view
    ================================================================== */
 

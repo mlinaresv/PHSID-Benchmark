@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from phgen.core.base import PortHamiltonianSystem
+from phgen.core.base import PortHamiltonianSystem, SystemInfo
 from phgen.core.registry import register_system
 
 
@@ -26,6 +26,37 @@ class RLCCircuit(PortHamiltonianSystem):
     output_names = ("current",)
 
     required_params = ("inductance", "capacitance", "resistance")
+
+    info = SystemInfo(
+        title="Series RLC circuit",
+        description=(
+            "A resistor, an inductor and a capacitor in series with a voltage source. It is the "
+            "electrical counterpart of the mass-spring-damper, with the same J and G."
+        ),
+        states={
+            "q": ("q", "capacitor charge"),
+            "phi": ("φ", "inductor flux linkage"),
+        },
+        inputs={
+            "V_source": ("V", "source voltage"),
+        },
+        outputs={
+            "current": ("i", "current"),
+        },
+        symbols={
+            "inductance": ("L", "inductance"),
+            "capacitance": ("C", "capacitance"),
+            "resistance": ("r", "resistance"),
+        },
+        hamiltonian=(
+            "<mi>H</mi><mo>(</mo><mi>q</mi><mo>,</mo><mi>φ</mi><mo>)</mo><mo>=</mo>"
+            "<mfrac><mrow><msup><mi>q</mi><mn>2</mn></msup></mrow><mrow><mn>2</mn><mi>C</mi></mrow></mfrac>"
+            "<mo>+</mo><mfrac><mrow><msup><mi>φ</mi><mn>2</mn></msup></mrow><mrow><mn>2</mn><mi>L</mi></mrow></mfrac>"
+        ),
+        J=[["0", "1"], ["-1", "0"]],
+        R=[["0", "0"], ["0", "r"]],
+        G=[["0"], ["1"]],
+    )
 
     def _validate_params(self) -> None:
         for key in self.required_params:

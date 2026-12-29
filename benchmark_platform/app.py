@@ -39,8 +39,12 @@ UPLOAD_FOLDER.mkdir(exist_ok=True)
 # Where the file browser starts if no path has been picked yet.
 DEFAULT_BROWSE_DIR = str(Path.home())
 
-# Where evaluation_results.json / predictions.npz are written.
+# Where evaluation_results.json is written. Everything in it is public.
 RESULTS_DIR = Path(__file__).parent / "static"
+
+# Where predictions.npz is written. It contains the reference test trajectories,
+# so this folder must never be served.
+PREDICTIONS_DIR = Path(__file__).parent / "private_results"
 
 # Training history of a submission, stored in its upload folder.
 HISTORY_FILE = "training_history.json"
@@ -59,6 +63,12 @@ AVAILABLE_SYSTEMS = {
     "Pendulum": str(DATA_DIR / "pendulum" / "train" / "data.h5"),
     "RLC circuit": str(DATA_DIR / "rlc_circuit" / "train" / "data.h5")
 }
+
+# Configs the datasets were generated from, see scripts/generate_dataset.py.
+CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
+
+# Number of training trajectories plotted in the "Data" section.
+N_PREVIEW_RUNS = 5
 
 # In-memory job store. Fine for a single-user / internal tool.
 # job = {"status": "running"|"success"|"error", "log": [str, ...], "error": str|None,
@@ -164,6 +174,7 @@ def _run_job(job_id, train_script, train_data_path, hparams_path, track, save_pa
                 submission_id=Path(save_path).name,
                 output_dir=RESULTS_DIR,
                 save_predictions=True,
+                predictions_dir=PREDICTIONS_DIR,
                 input_key='u',
                 output_key='y',
             )
@@ -231,6 +242,82 @@ def download_data():
         as_attachment=True,
         download_name=f"{system_name.replace(' ', '_').lower()}_{p.name}",
     )
+
+
+def _generation_config(system_name):
+    """The config that generates a system's dataset, or {} if there is none."""
+    import yaml
+    for path in sorted(CONFIG_DIR.glob("*.yaml")):
+        with open(path) as f:
+            config = yaml.safe_load(f)
+        if isinstance(config, dict) and config.get("system") == system_name:
+            return config
+    return {}
+
+
+def _describe(info, params):
+    """A SystemInfo as JSON data. Lists, because jsonify sorts the keys of dicts."""
+    def rows(names):
+        return [{"name": n, "symbol": symbol, "meaning": meaning}
+                for n, (symbol, meaning) in names.items()]
+
+    return {
+        "title": info.title,
+        "description": info.description,
+        "states": rows(info.states),
+        "inputs": rows(info.inputs),
+        "outputs": rows(info.outputs),
+        "params": [{**row, "value": params.get(row["name"])} for row in rows(info.symbols)],
+        "hamiltonian": info.hamiltonian,
+        "J": info.J, "R": info.R, "G": info.G,
+    }
+
+
+@app.route("/dataset-info")
+def dataset_info():
+    """Describe a system (?system=<name>) and its training set, with the states of
+    a few training trajectories. The test set is never opened."""
+    name = request.args.get("system", "")
+    data_path = AVAILABLE_SYSTEMS.get(name)
+    if not data_path:
+        return jsonify({"error": f"Unknown system: {name}"}), 404
+    if not Path(data_path).is_file():
+        return jsonify({"error": f"The training data of {name} is not on the server."}), 404
+
+    from phgen.core.registry import SYSTEM_REGISTRY
+    import phgen.systems  # noqa: F401  (registers the systems)
+    from phgen.io.dataset_reader import DatasetReader
+
+    with DatasetReader(data_path) as reader:
+        run_ids = [row["run_id"] for row in reader.manifest() if row["success"]]
+        runs = [reader.read_run(i) for i in run_ids[:N_PREVIEW_RUNS]]
+    if not runs:
+        return jsonify({"error": f"The training data of {name} has no trajectories."}), 404
+
+    first = runs[0]
+    system_cls = SYSTEM_REGISTRY.get(first["system_name"])
+    info = system_cls.info if system_cls else None
+    config = _generation_config(first["system_name"])
+    t = first["t"]
+    return jsonify({
+        "name": name,
+        "info": _describe(info, first["params"]) if info else None,
+        "state_names": first["state_names"],
+        "n_trajectories": len(run_ids),
+        "n_samples": len(t),
+        "duration": float(f"{t[-1] - t[0]:.6g}"),
+        "dt": float(f"{t[1] - t[0]:.6g}") if len(t) > 1 else None,
+        "file_size": Path(data_path).stat().st_size,
+        # Not stored in the data file, so taken from the config.
+        "control": config.get("control"),
+        "initial_state": [{"name": n, **config["initial_state_spec"][n]}
+                          for n in first["state_names"]
+                          if n in (config.get("initial_state_spec") or {})],
+        "trajectories": [
+            {"run_id": i, "x": [[float(f"{v:.5g}") for v in row] for row in run["x"]]}
+            for i, run in zip(run_ids, runs)
+        ],
+    })
 
 
 def _save_upload(allowed_extensions):

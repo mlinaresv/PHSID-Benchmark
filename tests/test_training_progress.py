@@ -43,6 +43,7 @@ def submit(tmp_path, monkeypatch):
     (tmp_path / "uploads").mkdir()
     monkeypatch.setattr(app_module, "UPLOAD_FOLDER", tmp_path / "uploads")
     monkeypatch.setattr(app_module, "RESULTS_DIR", tmp_path / "results")
+    monkeypatch.setattr(app_module, "PREDICTIONS_DIR", tmp_path / "private")
     client = app_module.app.test_client()
 
     def upload(url, content, name):
@@ -80,6 +81,9 @@ def test_example_reports_every_optimizer_step(submit, track, tmp_path):
     assert [step for step, _ in job["steps"]] == [1, 2, 3, 4, 5]
     assert all(loss > 0 for _, loss in job["steps"])
     assert (tmp_path / "results" / "evaluation_results.json").is_file()
+    # The predictions contain the test data, and the results folder is public.
+    assert (tmp_path / "private" / "predictions.npz").is_file()
+    assert not (tmp_path / "results" / "predictions.npz").exists()
 
     rest = client.get(f"/status/{job_id}?since=3").get_json()
     assert rest["steps"] == job["steps"][3:]
