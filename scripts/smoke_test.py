@@ -189,7 +189,7 @@ def main():
         run(python, ROOT / "scripts" / "build_leaderboard.py", "--submissions", submissions,
             "--output", temp / "site")
         entries = json.loads((temp / "site" / "leaderboard.json").read_text(encoding="utf-8"))
-        assert [e["id"] for e in entries] == ["Smoke test"] * 2
+        assert [e["id"] for e in entries] == ["SMOKE TEST"] * 2
         step("Everything works")
 
 
