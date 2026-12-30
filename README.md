@@ -70,8 +70,9 @@ track, `trajectory` (the states). `hparams` is your YAML file as a dictionary.
 | `model.initial_state(u, y)` | `(B, 100, m), (B, 100, p) -> (B, n)` | a good start on the `io` track |
 
 Define the model class in the same file, since it is loaded again from there. `examples/train.py` is a
-short complete method. `examples/iso-phnn` and `examples/phnn-sindy-kan` are larger ones for the `ios`
-track; the second needs `pip install "phs-benchmark[kan]"`.
+short complete method. `examples/iso-phnn`, `examples/phnn-sindy-kan` and `examples/gp-phs` are larger
+ones for the `ios` track. The last two need `pip install "phs-benchmark[kan]"` and
+`pip install "phs-benchmark[gp]"`.
 
 ## Metrics
 
@@ -95,7 +96,7 @@ Press **Export** next to a run and follow [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ```bash
 git clone https://github.com/mlinaresv/PHSID-Benchmark && cd PHSID-Benchmark
-pip install -e ".[dev,kan]"
+pip install -e ".[dev,kan,gp]"
 python -m pytest
 python scripts/smoke_test.py   # installs and uses the package as a new user would
 ```

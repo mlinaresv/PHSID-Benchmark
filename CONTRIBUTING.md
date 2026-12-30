@@ -23,7 +23,7 @@ and git keeps the old version.
 ## What is checked
 
 An automatic job evaluates your model on the reference test set. Every metric must match yours within 1 %
-(or 0.000001). The script may use the packages that `phs-benchmark[kan]` installs; ask in the pull request
+(or 0.000001). The script may use the packages that `phs-benchmark[kan,gp]` installs; ask in the pull request
 if you need another one.
 
 This shows that the model gives those metrics. It does not show how the model was trained. Train only on
