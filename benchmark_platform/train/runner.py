@@ -54,12 +54,16 @@ def save_model(model, path):
             "Model class was not instrumented. Load train.py with load_train_module()"
         )
     args, kwargs = model._init_record
+    # torch.save writes the whole storage behind a tensor. A weight that is a view of a
+    # larger tensor, such as a training batch, would take all of it into the file.
+    state_dict = {key: value.clone() if torch.is_tensor(value) else value
+                  for key, value in model.state_dict().items()}
     torch.save(
         {
             "class_name": type(model).__name__,
             "init_args": args,
             "init_kwargs": kwargs,
-            "state_dict": model.state_dict(),
+            "state_dict": state_dict,
         },
         path,
     )
