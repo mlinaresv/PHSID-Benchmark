@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -67,6 +68,30 @@ def test_exported_run_is_reproduced_and_has_no_local_paths(bundle, run, tmp_path
     for name in ("submission.json", "training_history.json", "hparams.yaml"):
         assert str(tmp_path) not in (bundle / name).read_text()
     assert str(tmp_path).encode() not in (bundle / "model.pth").read_bytes()
+
+
+def test_submission_time_is_exported_checked_and_optional(bundle, run, tmp_path):
+    saved = json.loads(run.results_file.read_text())
+    submitted_at = saved["run_1"].pop("submitted_at")
+    assert load_submission(bundle)["submitted_at"] == submitted_at
+    for bad in ("yesterday", "2026-13-01T00:00:00+00:00", "2026-01-01T00:00:00", None):
+        edit(bundle, submitted_at=bad)
+        with pytest.raises(LeaderboardError, match="submitted_at"):
+            load_submission(bundle)
+
+    # A run of an older version: the time at which its script was uploaded.
+    run.results_file.write_text(json.dumps(saved))
+    os.utime(run.upload / "train.py", (1_700_000_000, 1_700_000_000))
+    archive = zipfile.ZipFile(io.BytesIO(run().data))
+    [name] = [n for n in archive.namelist() if n.endswith("submission.json")]
+    info = json.loads(archive.read(name))
+    assert info["submitted_at"] == "2023-11-14T22:13:20+00:00"
+
+    # An older submission, without the field.
+    del info["submitted_at"]
+    (bundle / "submission.json").write_text(json.dumps(info))
+    [entry] = build(bundle.parents[2], tmp_path / "site")
+    assert entry["submitted_at"] is None
 
 
 def test_verifying_leaves_the_folder_as_it_was(bundle, run, monkeypatch):
@@ -185,7 +210,8 @@ def test_site_lists_the_submissions_safely(bundle, tmp_path):
 
     (output / "js" / "package.json").write_text('{"type": "module"}')
     (output / "js" / "check.js").write_text(SITE)
-    best = {**entry, "id": "Best", "metrics": {k: 0 for k in entry["metrics"]}}
+    entry["submitted_at"] = "2026-12-30T12:05:00+00:00"
+    best = {**entry, "submitted_at": None, "id": "Best", "metrics": {k: 0 for k in entry["metrics"]}}
     evil = {**entry, "id": "Evil", "author": "<b>x</b>", "link": "javascript:alert(1)",
             "metrics": {k: None for k in entry["metrics"]}}
     out = subprocess.run(["node", "check.js", json.dumps([evil, entry, best])], cwd=output / "js",
@@ -193,6 +219,8 @@ def test_site_lists_the_submissions_safely(bundle, tmp_path):
     assert out.returncode == 0, out.stderr
     nodes = json.loads(out.stdout)
     methods = [n["text"] for n in nodes if n["text"] in ("Best", "Evil", entry["id"])]
+    times = [n["text"] for n in nodes if n["text"] == "—" or n["text"].startswith("30 Dec 2026, ")]
+    assert times.count("—") >= 1 and len(times) - times.count("—") == 2
     assert methods == ["Best", entry["id"], "Evil"]  # lowest error first, missing values last
     assert "<b>x</b>" in [n["text"] for n in nodes]  # shown as text
     hrefs = [n["href"] for n in nodes if n.get("href")]

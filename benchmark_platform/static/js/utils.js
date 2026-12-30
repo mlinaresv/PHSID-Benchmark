@@ -44,3 +44,14 @@ export function buildColumns(entries) {
 
   return { scalarCols, perDimCols };
 }
+
+// A UTC time from the server (ISO 8601) as the date and hour of the visitor, with the
+// UTC time to show in a tooltip.
+export function fmtTime(iso) {
+  const time = new Date(iso || NaN);
+  if (Number.isNaN(time.getTime())) return { text: '—', title: 'Not recorded' };
+  return {
+    text: time.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
+    title: `${time.toISOString().slice(0, 16).replace('T', ' ')} UTC`,
+  };
+}

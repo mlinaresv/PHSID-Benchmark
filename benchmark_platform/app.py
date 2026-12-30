@@ -23,6 +23,7 @@ import shutil
 import zipfile
 import threading
 import traceback
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 from contextlib import redirect_stdout, redirect_stderr
@@ -105,7 +106,7 @@ def _save_history(job_id, save_path):
         json.dump(history, f, allow_nan=False)
 
 
-def _run_job(job_id, train_script, train_data_path, hparams_path, track, save_path):
+def _run_job(job_id, train_script, train_data_path, hparams_path, track, save_path, submitted_at):
     writer = _LiveLogWriter(job_id)
 
     def set_phase(phase):
@@ -165,6 +166,7 @@ def _run_job(job_id, train_script, train_data_path, hparams_path, track, save_pa
                 track=track,
                 submission_id=Path(save_path).name,
                 train_data_id=train_data_id,
+                submitted_at=submitted_at,
                 output_dir=RESULTS_DIR,
                 save_predictions=True,
                 predictions_dir=PREDICTIONS_DIR,
@@ -213,13 +215,14 @@ def _has_history(run):
     return bool(_SUBMISSION_ID_RE.fullmatch(sid)) and (Path(UPLOAD_FOLDER) / sid / HISTORY_FILE).is_file()
 
 
-def _with_method(run):
-    """The run with the name of its method, if its script gives one."""
-    from benchmark_platform.leaderboard import script_method
+def _with_details(run):
+    """The run with its submission time and the name of its method, if they are known."""
+    from benchmark_platform.leaderboard import script_method, submission_time
 
     scripts = sorted((Path(UPLOAD_FOLDER) / run["submission_id"]).glob("*.py"))
-    method = script_method(scripts[0]) if scripts else None
-    return {**run, "method": method} if method else run
+    script = scripts[0] if scripts else None
+    details = {"method": script and script_method(script), "submitted_at": submission_time(run, script)}
+    return {**run, **{k: v for k, v in details.items() if v}}
 
 
 @app.route("/results")
@@ -230,7 +233,7 @@ def results():
     runs = {}
     if path.is_file():
         with open(path) as f:
-            runs = {run_id: _with_method(run) for run_id, run in json.load(f).items() if _has_history(run)}
+            runs = {run_id: _with_details(run) for run_id, run in json.load(f).items() if _has_history(run)}
     if not runs:
         return jsonify({"error": "There are no results yet."}), 404
     # Not jsonify, which would sort the runs by name (run_10 before run_2).
@@ -540,7 +543,8 @@ def run():
 
     thread = threading.Thread(
         target=_run_job,
-        args=(job_id, train_script, train_data_path, str(hparams_dst), track, save_path),
+        args=(job_id, train_script, train_data_path, str(hparams_dst), track, save_path,
+              datetime.now(timezone.utc).isoformat(timespec="seconds")),
         daemon=True
     )
     thread.start()

@@ -146,6 +146,15 @@ def test_the_method_is_shown_instead_of_the_run_id(tab):
     assert ">run_2<" in state["table"]  # its script does not name a method
 
 
+def test_the_submission_time_is_shown_in_the_time_zone_of_the_visitor(tab, monkeypatch):
+    monkeypatch.setenv("TZ", "Europe/Madrid")
+    [state] = tab({"run_1": {**RESULTS["run_1"], "submitted_at": "2026-12-30T23:05:00+00:00"},
+                   "run_2": {**RESULTS["run_2"], "submitted_at": "<b>"}})
+    assert "<th>Submitted</th>" in state["table"]
+    assert 'title="2026-12-30 23:05 UTC">31 Dec 2026, 00:05<' in state["table"]
+    assert 'title="Not recorded">—<' in state["table"] and "<b>" not in state["table"]
+
+
 def test_names_cannot_leave_their_attribute(tab):
     results = {"run_1": {**RESULTS["run_1"], "submission_id": '" onclick="x', "system": "a"}}
     [state] = tab(results)

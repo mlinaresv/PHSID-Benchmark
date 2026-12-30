@@ -14,6 +14,7 @@ import math
 import re
 import shutil
 import tempfile
+from datetime import datetime, timezone
 from pathlib import Path
 
 from benchmark_platform.paths import (
@@ -65,6 +66,23 @@ def script_method(script: Path) -> str | None:
     return display_name(match[1]) if match else None
 
 
+def submission_time(entry: dict, script: Path | None) -> str | None:
+    """When a run was submitted (ISO 8601, UTC). Runs saved before the app recorded it use
+    the time at which their script was uploaded."""
+    if entry.get("submitted_at"):
+        return entry["submitted_at"]
+    if script is None or not script.is_file():
+        return None
+    return datetime.fromtimestamp(script.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
+
+
+def _is_utc_time(text) -> bool:
+    try:
+        return bool(datetime.strptime(text, "%Y-%m-%dT%H:%M:%S+00:00"))
+    except (TypeError, ValueError):
+        return False
+
+
 def submission_folder(info: dict) -> str:
     """Path of a submission from the root of the repository."""
     return f"{ROOT_FOLDER}/{info['system']}/{info['track']}/{method_folder(info['method'])}"
@@ -80,9 +98,13 @@ def check_info(info) -> None:
         raise LeaderboardError(f"{INFO_FILE} must contain an object.")
     expected = {"method", "author", "description", "link", "system", "track", "metrics",
                 "benchmark_version", "test_data_id", "train_data_id"}
-    if set(info) != expected:
+    # submitted_at is optional: submissions exported before it existed do not have it.
+    fields = set(info) - {"submitted_at"}
+    if fields != expected:
         raise LeaderboardError(f"{INFO_FILE} has missing or unknown fields: "
-                               f"{', '.join(sorted(set(info) ^ expected))}")
+                               f"{', '.join(sorted(fields ^ expected))}")
+    if "submitted_at" in info and not _is_utc_time(info["submitted_at"]):
+        raise LeaderboardError("submitted_at must be a UTC time such as 2026-01-31T09:30:00+00:00.")
 
     if not isinstance(info["method"], str) or not METHOD_RE.fullmatch(info["method"]):
         raise LeaderboardError("The method name needs 1 to 60 letters, digits, spaces or . _ + - ( ), "
@@ -158,10 +180,13 @@ def export_run(run: str, method: str, author: str, description: str = "", link: 
         "test_data_id": metadata.get("test_data_id"),
         "train_data_id": metadata.get("train_data_id"),
     }
-    check_info(info)
-
     source = Path(submissions_dir or SUBMISSIONS_DIR) / entry["submission_id"]
     scripts = sorted(source.glob("*.py"))  # it may have been uploaded with another name
+    submitted_at = submission_time(entry, scripts[0] if scripts else None)
+    if submitted_at:
+        info["submitted_at"] = submitted_at
+    check_info(info)
+
     paths = {"train.py": scripts[0] if scripts else source / "train.py",
              **{name: source / name for name in ("hparams.yaml", "model.pth", *OPTIONAL_FILES)}}
     folder = submission_folder(info)

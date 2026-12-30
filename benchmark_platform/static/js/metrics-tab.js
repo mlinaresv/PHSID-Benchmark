@@ -10,7 +10,7 @@ import { openCompare } from './compare-dialog.js';
 import { openExport } from './export-dialog.js';
 import { openHistory } from './history-dialog.js';
 import { openHparams } from './hparams-dialog.js';
-import { buildColumns, escapeHtml, fmtNumber, isMissing, metricLabel } from './utils.js';
+import { buildColumns, escapeHtml, fmtNumber, fmtTime, isMissing, metricLabel } from './utils.js';
 
 // ---------------------------------------------------------------
 // DOM references
@@ -44,6 +44,7 @@ function toEntry(id, entry) {
     track: e.track !== undefined ? String(e.track) : '',
     submissionId: e.submission_id ? String(e.submission_id) : '',
     diverged: e.diverged === true,
+    submittedAt: e.submitted_at || '',
     metrics: e.metrics || {},
     metadata: e.metadata || {},
   };
@@ -167,15 +168,17 @@ function renderTable(entries, columns) {
 
   // Header row.
   let html = '<div class="bm-table-wrap"><table class="bm-table"><thead><tr>';
-  html += '<th>Method</th><th>System</th><th>Track</th>';
+  html += '<th>Method</th><th>Submitted</th><th>System</th><th>Track</th>';
   [...scalarCols, ...perDimCols].forEach((key) => {
     html += `<th>${escapeHtml(metricLabel(key))}</th>`;
   });
   html += '<th>Files</th><th>Training</th><th>Hyperparameters</th><th>Leaderboard</th></tr></thead><tbody>';
 
   // One row per entry.
-  entries.forEach(({ id, method, system, track, submissionId, diverged, metrics, metadata }) => {
+  entries.forEach(({ id, method, system, track, submissionId, submittedAt, diverged, metrics, metadata }) => {
+    const submitted = fmtTime(submittedAt);
     html += `<tr><td class="bm-table__id" title="${runTooltip(id, metadata)}">${escapeHtml(method || id)}${diverged ? ' (diverged)' : ''}</td>`;
+    html += `<td class="bm-table__time" title="${escapeHtml(submitted.title)}">${escapeHtml(submitted.text)}</td>`;
     html += `<td>${system ? escapeHtml(system) : '—'}</td>`;
     html += `<td>${track ? escapeHtml(TRACK_LABELS[track] || track) : '—'}</td>`;
 

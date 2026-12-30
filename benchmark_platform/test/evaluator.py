@@ -202,6 +202,7 @@ def evaluate_model(
     predictions_dir: Optional[Union[str, Path]] = None,
     submission_id: Optional[str] = None,
     train_data_id: Optional[str] = None,
+    submitted_at: Optional[str] = None,
     dt: Optional[float] = None,
     state_key: str = "x",
     input_key: Optional[str] = "u",
@@ -222,6 +223,7 @@ def evaluate_model(
                     Reports passivity_violation, power_balance_residual,
                     state_rmse, hamiltonian_error.
     train_data_id: identifies the training set, saved with the results.
+    submitted_at: when the run was submitted (ISO 8601, UTC), saved with the results.
     dt: sampling time. None = inferred from the dataset's time vector.
     """
     if track not in TRACKS:
@@ -402,6 +404,7 @@ def evaluate_model(
             "system": Path(test_data_path).resolve().parts[-3],
             "track": track,
             "submission_id": submission_id,
+            "submitted_at": submitted_at,
             "diverged": diverged,
             "metrics": metrics,
             "metadata": {

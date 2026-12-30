@@ -6,6 +6,7 @@ import io
 import json
 import shutil
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -80,7 +81,9 @@ def test_example_reports_every_optimizer_step(submit, track, tmp_path):
     assert job["total_steps"] == 5
     assert [step for step, _ in job["steps"]] == [1, 2, 3, 4, 5]
     assert all(loss > 0 for _, loss in job["steps"])
-    assert (tmp_path / "results" / "evaluation_results.json").is_file()
+    [saved] = json.loads((tmp_path / "results" / "evaluation_results.json").read_text()).values()
+    age = datetime.now(timezone.utc) - datetime.fromisoformat(saved["submitted_at"])
+    assert timedelta(0) <= age < timedelta(minutes=2)
     # The predictions contain the test data, and the results folder is public.
     assert (tmp_path / "private" / "predictions.npz").is_file()
     assert not (tmp_path / "results" / "predictions.npz").exists()

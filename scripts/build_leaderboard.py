@@ -34,6 +34,7 @@ def build(submissions: Path, output: Path) -> list[dict]:
         path = "submissions/" + "/".join(folder.parts[-3:])
         shutil.copytree(folder, output / path)
         entries.append({"id": display_name(info["method"]), "path": path, "diverged": False,
+                        "submitted_at": info.get("submitted_at"),
                         **{k: info[k] for k in ("author", "description", "link", "system", "track", "metrics")}})
 
     site = ROOT / "leaderboard" / "site"

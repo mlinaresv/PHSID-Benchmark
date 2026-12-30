@@ -7,7 +7,7 @@
 import { TRACK_LABELS } from './config.js';
 import { initCompareDialog, openCompare } from './compare-dialog.js';
 import { initHparamsDialog, openHparams } from './hparams-dialog.js';
-import { buildColumns, fmtNumber, isMissing, metricLabel } from './utils.js';
+import { buildColumns, fmtNumber, fmtTime, isMissing, metricLabel } from './utils.js';
 
 const byId = (id) => document.getElementById(id);
 const FILES = [['Script', 'train.py'], ['Hparams', 'hparams.yaml'], ['Model', 'model.pth']];
@@ -54,7 +54,8 @@ function render() {
   const { scalarCols } = buildColumns(group);
   if (!scalarCols.includes(sortKey)) [sortKey] = scalarCols;
 
-  const head = node('tr', {}, node('th', { text: '#' }), node('th', { text: 'Method' }), node('th', { text: 'Author' }));
+  const head = node('tr', {}, node('th', { text: '#' }), node('th', { text: 'Method' }), node('th', { text: 'Author' }),
+    node('th', { text: 'Submitted' }));
   scalarCols.forEach((key) => {
     const button = node('button', { type: 'button', className: 'lb-sort', text: metricLabel(key) + (key === sortKey ? ' ▲' : '') });
     button.addEventListener('click', () => { sortKey = key; render(); });
@@ -65,7 +66,8 @@ function render() {
 
   const body = node('tbody');
   sorted(group, sortKey).forEach((e, i) => {
-    const row = node('tr', {}, node('td', { text: String(i + 1) }), methodCell(e), node('td', { text: e.author }));
+    const row = node('tr', {}, node('td', { text: String(i + 1) }), methodCell(e), node('td', { text: e.author }),
+      node('td', { className: 'bm-table__time', ...fmtTime(e.submitted_at) }));
     scalarCols.forEach((key) => {
       row.appendChild(node('td', { text: isMissing(e.metrics[key]) ? '—' : fmtNumber(e.metrics[key]) }));
     });

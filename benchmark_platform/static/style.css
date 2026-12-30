@@ -637,6 +637,8 @@ button.is-running .dial {
   font-weight: 600;
 }
 
+.bm-table td.bm-table__time { white-space: nowrap; }
+
 .bm-table__files .bm-link + .bm-link { margin-left: 12px; }
 
 .bm-table__btn {
