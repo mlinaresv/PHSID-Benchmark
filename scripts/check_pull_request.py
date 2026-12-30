@@ -36,12 +36,21 @@ def changed_folders(paths: list[str]) -> list[str]:
     return sorted({SUBMISSION_PATH.fullmatch(p).group(1) for p in paths})
 
 
-def show(folder: str, info: dict, base: str) -> None:
-    """Print the metrics next to those of the entry that would be replaced."""
+def replaced_entry(folder: str, base: str) -> dict | None:
+    """The published entry that the submission would replace."""
     try:
-        old = json.loads(git("show", f"{base}:{folder}/{INFO_FILE}"))
+        return json.loads(git("show", f"{base}:{folder}/{INFO_FILE}"))
     except subprocess.CalledProcessError:
-        old = None
+        return None
+
+
+def same_author(a: str, b: str) -> bool:
+    """Compare two authors, ignoring capital letters and extra spaces."""
+    return " ".join(a.split()).casefold() == " ".join(b.split()).casefold()
+
+
+def show(folder: str, info: dict, old: dict | None) -> None:
+    """Print the metrics next to those of the entry that would be replaced."""
     print(f"\n{folder}\n  author: {info['author']!r}" + (f", replaces the entry of {old['author']!r}" if old else ""))
     for key in METRICS:
         print(f"  {key:<24} {info['metrics'][key]}" + (f"   (was {old['metrics'].get(key)})" if old else ""))
@@ -67,7 +76,13 @@ def main(base: str, head: str) -> None:
                 print(f"\n{folder}: {exc}")
                 failed = True
                 continue
-            show(folder, info, base)
+            old = replaced_entry(folder, base)
+            show(folder, info, old)
+            if old and not same_author(old["author"], info["author"]):
+                # Still evaluate the model, in case a maintainer accepts the change.
+                print(f"  NOT ACCEPTED: {old['method']!r} is already an entry of {old['author']!r}. Export the run "
+                      "again with another method name. If this is your entry, use the same author name.")
+                failed = True
             for command in (["data", "--system", info["system"], "--split", "test"],
                             ["verify", str(Path(root) / folder)]):
                 sys.stdout.flush()

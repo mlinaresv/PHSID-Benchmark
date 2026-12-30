@@ -16,8 +16,12 @@ the ID of the run. Commit the result:
 phs-benchmark export run_1 --method "My method" --author "My name" --link https://...
 ```
 
-**To update an entry,** submit it again with the same method name. The pull request replaces the folder,
-and git keeps the old version.
+**To update your entry,** submit it again with the same method name and author. The pull request replaces the
+folder, and git keeps the old version.
+
+**To submit your own version of someone else's method,** give it another name, such as `GP-PHS (Ada)`. The
+automatic check fails if a submission would replace the entry of another author. `gp phs` and `GP-PHS` count
+as the same name.
 
 **Everything in the folder becomes public** under the licence of this repository.
 
@@ -36,6 +40,8 @@ may use the test metrics to evaluate your models and to choose which one to subm
 - Read `train.py` before approving the workflow of a new contributor, and again before merging. The check
   runs the submitted code, which could be written to fool it.
 - There is no single best metric. The job prints the old and new values; decide whether the update is better.
-- Check that an updated entry comes from its original author.
+- Check that an updated entry comes from its original author. The job only compares the author names, which
+  anyone can type, so also look at the GitHub account. If the author's name really changed, you can merge
+  although the job fails.
 - Raise `BENCHMARK_VERSION` in `benchmark_platform/paths.py` when a change alters the scores. Older entries
   then leave the site until they are submitted again.

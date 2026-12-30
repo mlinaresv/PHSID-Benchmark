@@ -22,6 +22,7 @@ from tests.test_training_progress import EXAMPLES, example_hparams, submit  # no
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 from build_leaderboard import build  # noqa: E402
+import check_pull_request  # noqa: E402
 from check_pull_request import changed_folders  # noqa: E402
 
 INFO = {"method": "PHNN (small)", "author": "Ada", "description": "", "link": ""}
@@ -174,6 +175,42 @@ def test_pull_request_may_only_change_submissions():
                  f"{folder}/../../x", f"{folder}/sub/train.py"):
         with pytest.raises(SystemExit):
             changed_folders([f"{folder}/train.py", path])
+
+
+@pytest.mark.parametrize("method, author, accepted", [
+    ("PHNN (small)", "Ada", True),
+    ("PHNN (small)", " ada ", True),
+    ("phnn small", "Bob", False),  # the same folder
+    ("PHNN (Bob)", "Bob", True),
+])
+def test_pull_request_cannot_replace_the_entry_of_another_author(
+        bundle, run, tmp_path, monkeypatch, capsys, method, author, accepted):
+    repo = tmp_path / "repo"
+
+    def commit():
+        for command in (["add", "."], ["-c", "user.name=x", "-c", "user.email=x@x", "-c", "commit.gpgsign=false",
+                                       "commit", "-qm", "x", "--allow-empty"]):
+            subprocess.run(["git", *command], cwd=repo, check=True)
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=repo, check=True, capture_output=True,
+                              text=True).stdout.strip()
+
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    base = commit()
+    response = run(method=method, author=author, description="An update")
+    zipfile.ZipFile(io.BytesIO(response.data)).extractall(repo)
+    if author.strip() != author:
+        edit(bundle, author=author)
+    head = commit()
+
+    monkeypatch.chdir(repo)
+    monkeypatch.setattr(sys, "executable", shutil.which("true"))  # the evaluation has its own tests
+    if accepted:
+        check_pull_request.main(base, head)
+        assert "NOT ACCEPTED" not in capsys.readouterr().out
+    else:
+        with pytest.raises(SystemExit):
+            check_pull_request.main(base, head)
+        assert "already an entry of 'Ada'" in capsys.readouterr().out
 
 
 SITE = """
