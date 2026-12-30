@@ -61,6 +61,36 @@ def train(train_data, hparams, track, report):
 `train_data[i]` is one trajectory: a dictionary with `inputs`, `outputs`, `time` and, on the `ios`
 track, `trajectory` (the states). `hparams` is your YAML file as a dictionary.
 
+### Show the training progress with `report`
+
+`report` is a function that the app gives to `train()`. Call it once after every optimizer step to see the
+percentage completed and the loss curve live. The app also saves the values, and the **View** button in the
+**Training** column of the results plots them later.
+
+| Argument | Meaning |
+|---|---|
+| `loss` | training loss of the step: a number, or a tensor with one value. NaN and infinity leave a gap in the curve |
+| `step` | steps done so far, counted from 1. A value of 0 stops the training with an error |
+| `total_steps` | steps of the whole training, for the percentage |
+| `learning_rate` | optional: the rate used in the step |
+
+```python
+for step in range(1, total_steps + 1):
+    ...
+    optimizer.step()
+    report(loss.item(), step, total_steps, optimizer.param_groups[0]["lr"])
+    # scheduler.step() goes after report, so that the reported rate is the one used
+```
+
+For trainings with millions of steps, call it less often, such as once per epoch, with `step` still
+counting optimizer steps: the app keeps every value in memory.
+
+`report` does not affect the training or the scores. You can leave it out of the signature of `train()`,
+and then the app shows no progress. To also run your script outside the app, declare it as `report=None`
+and check it before each call.
+
+### What the model provides
+
 | The model provides | Shape | Needed for |
 |---|---|---|
 | `model(x, u)`: the next state | `(B, n), (B, m) -> (B, n)` | everything |
