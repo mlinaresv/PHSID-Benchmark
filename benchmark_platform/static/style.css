@@ -735,28 +735,9 @@ button.is-running .dial {
   cursor: default;
 }
 
-.compare__radar,
 .compare__panel { position: relative; }
 
-.compare__radar svg,
 .compare__panel svg { display: block; }
-
-.compare__ring {
-  fill: none;
-  stroke: var(--border);
-}
-
-.compare__ring-label {
-  paint-order: stroke;
-  stroke: var(--panel);
-  stroke-width: 4px;
-}
-
-.compare__outline {
-  stroke-width: 2;
-  stroke-linejoin: round;
-  fill-opacity: 0.08;
-}
 
 .compare__marker {
   stroke: var(--panel);

@@ -5,22 +5,10 @@
 // where points is [[step, value|null], ...]. The value axis is logarithmic while
 // every value is positive, and linear otherwise or with the option linear: true.
 
-import { el, fmtLoss, linearTicks } from './svg-utils.js';
+import { el, fmtLoss, linearTicks, logTicks } from './svg-utils.js';
 
 const HEIGHT = 300;
 const PAD = { top: 14, right: 16, bottom: 40, left: 66 };
-
-function logTicks(lo, hi) {
-  const from = Math.floor(Math.log10(lo));
-  const to = Math.ceil(Math.log10(hi));
-  const mults = to - from <= 2 ? [1, 2, 5] : [1];
-  const every = Math.ceil((to - from) / 6);
-  const ticks = [];
-  for (let e = from; e <= to; e += every) {
-    mults.forEach((m) => ticks.push(m * 10 ** e));
-  }
-  return ticks.filter((t) => t >= lo && t <= hi);
-}
 
 // Keep the lowest and highest loss of each pixel column, so long runs stay
 // fast to draw and no spike is lost. Non-finite losses are kept as gaps.

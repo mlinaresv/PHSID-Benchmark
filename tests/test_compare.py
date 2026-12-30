@@ -43,8 +43,8 @@ global.document = {
 const [a, b] = process.argv.slice(2).map((s) => JSON.parse(s));
 """
 
-SCORES = SETUP + """
-import('./compare-charts.js').then((m) => console.log(JSON.stringify(m.scores(a, b))));
+LOG_RANGES = SETUP + """
+import('./compare-charts.js').then((m) => console.log(JSON.stringify(a.map(m.logRange))));
 """
 
 # Prints the state after opening the dialog, then after each [element, value, checked].
@@ -55,7 +55,6 @@ const snapshot = () => ({
   track: get('track').value, tracks: get('track').innerHTML,
   runs: get('runs').innerHTML, runsNote: get('runs-note').textContent,
   message: get('message').textContent, chartsHidden: get('charts').hidden,
-  radarHidden: get('radar').hidden, radarNote: get('radar-note').textContent,
   // Run -> color of its marker.
   legend: get('legend').children.map((c) => [c.children[1], c.children[0].children[0].attrs.fill]),
 });
@@ -108,14 +107,10 @@ def ticked(state):
     return re.findall(r'value="(\w+)" checked', state["runs"])
 
 
-def test_scores_are_relative_to_the_best_run(node):
-    series = [{"metrics": m} for m in (
-        {"plain": 0.2, "zero": 0, "missing": None, "none": None, "zeros": 0},
-        {"plain": 0.4, "zero": 0.1, "missing": 3, "none": None, "zeros": 0},
-    )]
-    first, second = node(SCORES, series, ["plain", "zero", "missing", "none", "zeros"])
-    assert first == {"plain": 1, "zero": 1, "missing": None, "none": None, "zeros": 1}
-    assert second == {"plain": 0.5, "zero": 0, "missing": 1, "none": None, "zeros": 1}
+def test_log_axis_starts_below_the_smallest_positive_value(node):
+    ranges = node(LOG_RANGES, [[0.05, 3], [0.1, 0.1], [0, None, 0.5], [0, None], []], None)
+    assert ranges[:3] == [pytest.approx(r) for r in ([0.01, 3], [0.01, 0.1], [0.1, 0.5])]
+    assert ranges[3:] == [None, None]
 
 
 def test_only_runs_of_one_system_and_track_are_offered(node):
@@ -159,9 +154,9 @@ def test_runs_are_named_by_method(node):
 
 
 def test_messages_for_too_few_runs_or_metrics(node):
-    start, two_metrics, one_run = open_dialog(
-        node, ["metrics", "sim_rmse", False], ["runs", "r7", False], system="a", track="ios")
-    assert start["message"] == "" and not start["chartsHidden"] and not start["radarHidden"]
-    assert two_metrics["radarHidden"] and "at least three" in two_metrics["radarNote"]
-    assert not two_metrics["chartsHidden"]
+    metrics = ("sim_rmse", "passivity_violation", "state_rmse")
+    start, *_, no_metrics, one_run = open_dialog(
+        node, *(["metrics", m, False] for m in metrics), ["runs", "r7", False], system="a", track="ios")
+    assert start["message"] == "" and not start["chartsHidden"]
+    assert no_metrics["chartsHidden"] and "at least one metric" in no_metrics["message"]
     assert "at least two runs" in one_run["message"] and one_run["chartsHidden"]

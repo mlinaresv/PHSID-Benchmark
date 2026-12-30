@@ -27,3 +27,16 @@ export function linearTicks(lo, hi, count) {
   for (let i = Math.ceil(lo / size); i * size <= hi * (1 + 1e-9); i += 1) ticks.push(i * size);
   return ticks;
 }
+
+// Powers of ten in [lo, hi], with 2 and 5 times each one when the range is short.
+export function logTicks(lo, hi) {
+  const from = Math.floor(Math.log10(lo));
+  const to = Math.ceil(Math.log10(hi));
+  const mults = to - from <= 2 ? [1, 2, 5] : [1];
+  const every = Math.ceil((to - from) / 6);
+  const ticks = [];
+  for (let e = from; e <= to; e += every) {
+    mults.forEach((m) => ticks.push(m * 10 ** e));
+  }
+  return ticks.filter((t) => t >= lo && t <= hi);
+}

@@ -1,8 +1,8 @@
 // compare-dialog.js — pop-up to compare runs of the same system and track: choose
-// the runs and the metrics, and see them in a radar chart and in bar charts.
+// the runs and the metrics, and see them in bar charts.
 
 import { MAX_COMPARED_RUNS, TRACK_LABELS } from './config.js';
-import { drawBars, drawMarker, drawRadar } from './compare-charts.js';
+import { drawBars, drawMarker } from './compare-charts.js';
 import { el } from './svg-utils.js';
 import { buildColumns, escapeHtml, metricLabel } from './utils.js';
 
@@ -99,13 +99,7 @@ function renderCharts() {
   ui.charts.hidden = Boolean(message);
   if (message) return;
 
-  const radar = metrics.length >= 3;
-  ui.radar.hidden = !radar;
-  ui.radarNote.textContent = radar
-    ? 'Score = best value / value of the run. The best of the selected runs is at the outer edge (1), so a larger shape is better. Scores change with the runs you select.'
-    : 'The radar chart needs at least three metrics.';
   renderLegend(series);
-  if (radar) drawRadar(ui.radar, series, metrics);
   drawBars(ui.bars, series, metrics);
   drawnWidth = ui.charts.clientWidth;
 }
@@ -145,8 +139,6 @@ export function initCompareDialog() {
     message: byId('compare-message'),
     charts: byId('compare-charts'),
     legend: byId('compare-legend'),
-    radar: byId('compare-radar'),
-    radarNote: byId('compare-radar-note'),
     bars: byId('compare-bars'),
   };
   byId('compare-close').addEventListener('click', () => ui.dialog.close());

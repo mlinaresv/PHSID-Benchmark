@@ -12,7 +12,7 @@
 //   hparams-dialog.js  "Results": hyperparameter file of one run
 //   export-dialog.js  "Results": download a run as a leaderboard submission
 //   compare-dialog.js  "Results": choose runs and metrics to compare
-//   compare-charts.js  radar and bar charts of that comparison
+//   compare-charts.js  bar charts of that comparison
 //   data-tab.js     "Data": description, plot and download of each training set
 //   phase-plot.js   training trajectories in phase space
 //   svg-utils.js    helpers shared by the charts
