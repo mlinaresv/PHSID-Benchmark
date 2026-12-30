@@ -4,6 +4,8 @@
 2. In **Results**, press **Export** next to the run and unzip the download. It contains
    `leaderboard/submissions/<system>/<track>/<method>/` with your script, hyperparameters, trained model
    (at most 10 MB) and metrics.
+   The leaderboard shows the `Summary:` at the top of your script, so write it before the run (see the
+   [README](README.md#what-the-model-provides)).
 3. Optional: check it with `phs-benchmark verify <that folder>`.
 4. Fork this repository on GitHub. In your fork, choose **Add file > Upload files**, drag the
    `leaderboard` folder there and commit it.

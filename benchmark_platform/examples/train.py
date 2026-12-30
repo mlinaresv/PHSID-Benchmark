@@ -2,10 +2,15 @@
 
 Upload it in the app together with examples/hparams.yaml. It works on both tracks.
 
-    dx/dt = (J - R) grad H(x) + G u,    y = G^T grad H(x)
+Summary:
+    Model:    dx/dt = (J - R) grad H(x) + G u,  y = G^T grad H(x)
+    Learns:   constant matrices J, R and G; H is quadratic plus a small network, lowest at x = 0
+    Data:     random short windows of the trajectories
+    Loss:     error of the simulated outputs, and also of the states on the input-state-output track
+    Training: Adam with a cosine learning rate
 
-J (skew-symmetric), R (positive semidefinite) and G are learned constant matrices,
-and H is a learned function with its minimum at x = 0.
+J is skew-symmetric and R positive semidefinite. On the input-output track, a network
+estimates the state at the start of a window from the past inputs and outputs.
 """
 
 import torch

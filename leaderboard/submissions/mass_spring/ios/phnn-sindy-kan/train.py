@@ -4,7 +4,12 @@ Upload it in the app together with examples/phnn-sindy-kan/hparams.yaml, and cho
 input-state-output track: the method learns from measured states, so it does not run on
 the input-output track. It needs pykan: pip install "phs-benchmark[kan]"
 
-    dx/dt = (J(x) - R) grad H(x) + B u,    y = B^T grad H(x)
+Summary:
+    Model:    dx/dt = (J(x) - R) grad H(x) + B u,  y = B^T grad H(x)
+    Learns:   sparse polynomials for H and J, and constant matrices R and B (B can be given)
+    Data:     smoothed states and their derivatives (Savitzky-Golay filter), normalized
+    Loss:     error of the derivatives and outputs, plus a penalty that keeps few terms
+    Training: Adam, guided by spline networks (KAN) trained together; keeps the best validation model
 
 H, J, R (and B, unless it is given) are KANs whose edge functions are tied to polynomials.
 Three versions of the model are trained together:

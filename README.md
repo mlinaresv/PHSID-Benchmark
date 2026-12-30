@@ -102,6 +102,22 @@ and check it before each call.
 Start the script with a line such as `"""My-Method submission: what it does.` The results table shows that
 name in capitals; without it, it shows the ID of the run.
 
+In the same docstring you can add a short summary, up to the next blank line. The **View** button in the
+**Summary** column shows it, in the app and on the online leaderboard. Without it, the button shows the whole
+docstring. Any labels work, for example:
+
+```python
+"""My-Method submission: a neural network with a port-Hamiltonian structure.
+
+Summary:
+    Model:    dx/dt = (J - R) grad H(x) + G u,  y = G^T grad H(x)
+    Learns:   constant matrices J, R and G, and H as a network
+    Data:     all samples; derivatives by finite differences
+    Loss:     error of the derivatives and of the outputs
+    Training: Adam with a cosine learning rate
+"""
+```
+
 Define the model class in the same file, since it is loaded again from there. `examples/train.py` is a
 short complete method. `examples/iso-phnn`, `examples/phnn-sindy-kan` and `examples/gp-phs` are larger
 ones for the `ios` track. The last two need `pip install "phs-benchmark[kan]"` and

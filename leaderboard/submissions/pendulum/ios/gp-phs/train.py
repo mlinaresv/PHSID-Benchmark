@@ -4,7 +4,12 @@ Upload it in the app together with examples/gp-phs/hparams.yaml, and choose the
 input-state-output track: the method learns from measured states, so it does not run on
 the input-output track. It needs gpytorch: pip install "phs-benchmark[gp]"
 
-    dx/dt = (J - R) grad H(x) + B u,    y = B^T grad H(x)
+Summary:
+    Model:    dx/dt = (J - R) grad H(x) + B u,  y = B^T grad H(x)
+    Learns:   H as a Gaussian process, and constant matrices J - R and B (B can be given)
+    Data:     num_points samples spread over the visited states; derivatives by finite differences
+    Loss:     negative log marginal likelihood of the derivatives; the outputs are not used
+    Training: Adam on the kernel and the matrices, then H follows in closed form
 
 H is a Gaussian process, so (J - R) grad H is one too, with a kernel that depends on (J - R).
 The hyperparameters and the free entries of (J - R) maximize the marginal likelihood of the

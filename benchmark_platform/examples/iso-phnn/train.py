@@ -4,10 +4,14 @@ Upload it in the app together with examples/iso-phnn/hparams.yaml, and choose th
 input-state-output track: the method learns from measured states, so it does not run on
 the input-output track.
 
-    dx/dt = (J(x) - R(x)) grad H(x) + G(x) u,    y = G(x)^T grad H(x)
+Summary:
+    Model:    dx/dt = (J(x) - R(x)) grad H(x) + G(x) u,  y = G(x)^T grad H(x)
+    Learns:   J, R, H and G as networks or simpler forms, chosen in the hyperparameters
+    Data:     all samples; derivatives by finite differences of the states
+    Loss:     error of the derivatives, plus output_weight times the error of the outputs
+    Training: AdamW with a warm-up and a cosine learning rate
 
-J (skew-symmetric), R (positive semidefinite), H and G are networks. They are trained on
-sixth-order finite differences of the measured states and on the measured outputs.
+J is skew-symmetric and R positive semidefinite.
 
 Ported from the original ISO-pHNN code. Differences:
     - The input is held constant over a step, because the platform calls model(x, u).

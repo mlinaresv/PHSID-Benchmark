@@ -10,6 +10,7 @@ import { openCompare } from './compare-dialog.js';
 import { openExport } from './export-dialog.js';
 import { openHistory } from './history-dialog.js';
 import { openHparams } from './hparams-dialog.js';
+import { openSummary } from './summary-dialog.js';
 import { buildColumns, escapeHtml, fmtNumber, fmtTime, isMissing, metricLabel } from './utils.js';
 
 // ---------------------------------------------------------------
@@ -135,6 +136,13 @@ function filesCell(submissionId) {
     `<a class="bm-link" href="${fileUrl(submissionId, 'hparams')}" download>Hparams</a></td>`;
 }
 
+// Button that shows what the training script of a submission does.
+function summaryCell(submissionId) {
+  if (!submissionId) return '<td>—</td>';
+  return `<td><button type="button" class="secondary-btn bm-table__btn" ` +
+    `data-summary="${escapeHtml(submissionId)}">View</button></td>`;
+}
+
 // Button that opens the training history of a submission.
 function trainingCell(submissionId) {
   if (!submissionId) return '<td>—</td>';
@@ -172,7 +180,7 @@ function renderTable(entries, columns) {
   [...scalarCols, ...perDimCols].forEach((key) => {
     html += `<th>${escapeHtml(metricLabel(key))}</th>`;
   });
-  html += '<th>Files</th><th>Training</th><th>Hyperparameters</th><th>Leaderboard</th></tr></thead><tbody>';
+  html += '<th>Files</th><th>Summary</th><th>Training</th><th>Hyperparameters</th><th>Leaderboard</th></tr></thead><tbody>';
 
   // One row per entry.
   entries.forEach(({ id, method, system, track, submissionId, submittedAt, diverged, metrics, metadata }) => {
@@ -195,6 +203,7 @@ function renderTable(entries, columns) {
     });
 
     html += filesCell(submissionId);
+    html += summaryCell(submissionId);
     html += trainingCell(submissionId);
     html += hparamsCell(submissionId);
     html += exportCell(submissionId, diverged);
@@ -286,11 +295,12 @@ export function initMetricsTab() {
 
   // The table is rebuilt on every change, so listen on its container.
   bmContent.addEventListener('click', (e) => {
-    const btn = e.target.closest('[data-submission], [data-hparams], [data-export]');
+    const btn = e.target.closest('[data-summary], [data-submission], [data-hparams], [data-export]');
     if (!btn) return;
-    const id = btn.dataset.submission || btn.dataset.hparams || btn.dataset.export;
+    const id = btn.dataset.summary || btn.dataset.submission || btn.dataset.hparams || btn.dataset.export;
     const entry = allEntries.find((x) => x.submissionId === id);
     if (entry && btn.dataset.export) openExport(entry);
+    else if (entry && btn.dataset.summary) openSummary(entry, fileUrl(id, 'script'));
     else if (entry && btn.dataset.hparams) openHparams(entry, fileUrl(id, 'hparams'));
     else if (entry) openHistory(entry);
   });

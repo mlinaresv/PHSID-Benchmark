@@ -679,7 +679,7 @@ button.is-running .dial {
   font-weight: 600;
 }
 
-/* Hyperparameter file of a run, in a dialog with the .history styles. */
+/* Hyperparameter file or script summary of a run, in a dialog with the .history styles. */
 .hparams {
   margin: 20px 0 0;
   padding: 16px;
@@ -692,6 +692,7 @@ button.is-running .dial {
   line-height: 1.7;
 }
 
+.hparams--wrap { white-space: pre-wrap; }
 .hparams__key { color: var(--accent); }
 .hparams__comment { color: var(--text-dim); }
 

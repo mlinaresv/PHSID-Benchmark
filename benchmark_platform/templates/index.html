@@ -247,6 +247,19 @@
   </div>
 </dialog>
  
+<!-- ==== SCRIPT SUMMARY OF ONE RUN (opened from the results table) ==== -->
+<dialog class="history" id="summary-dialog" aria-labelledby="summary-heading">
+  <div class="history__header">
+    <div>
+      <h2 class="history__title" id="summary-heading">Script summary</h2>
+      <div class="train__summary" id="summary-run"></div>
+    </div>
+    <button type="button" class="secondary-btn" id="summary-close">Close</button>
+  </div>
+  <div class="bm-empty" id="summary-message" role="status"></div>
+  <pre class="hparams hparams--wrap" id="summary-code" tabindex="0" aria-labelledby="summary-heading" hidden></pre>
+</dialog>
+
 <!-- ==== HYPERPARAMETERS OF ONE RUN (opened from the results table) ==== -->
 <dialog class="history" id="hparams-dialog" aria-labelledby="hparams-heading">
   <div class="history__header">
