@@ -33,6 +33,8 @@ METRICS = ("sim_rmse", "passivity_violation", "power_balance_residual", "state_r
            "hamiltonian_error")
 # Allowed characters and longest text of what the submitter writes.
 METHOD_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._+()\-]{0,59}")
+# The first line of a script names its method: """GP-PHS submission: ...
+SCRIPT_METHOD_RE = re.compile(rf'\s*(?:#.*\n\s*)*[rR]?(?:"""|\'\'\')\s*({METHOD_RE.pattern}?) submission\b')
 MAX_TEXT = {"author": 100, "description": 500, "link": 300}
 
 # Two computers do not give exactly the same numbers.
@@ -46,6 +48,21 @@ class LeaderboardError(Exception):
 
 def method_folder(method: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", method.lower()).strip("-")
+
+
+def display_name(method: str) -> str:
+    """The name of a method as the tables show it: iso-phnn -> ISO-PHNN."""
+    return method.upper()
+
+
+def script_method(script: Path) -> str | None:
+    """The method that a training script names in its first line, or None."""
+    try:
+        with open(script, encoding="utf-8") as f:
+            match = SCRIPT_METHOD_RE.match(f.read(2000))
+    except (OSError, UnicodeDecodeError):
+        return None
+    return display_name(match[1]) if match else None
 
 
 def submission_folder(info: dict) -> str:

@@ -180,6 +180,7 @@ def test_site_lists_the_submissions_safely(bundle, tmp_path):
     output = tmp_path / "site"
     [entry] = build(bundle.parents[2], output)
     assert (output / entry["path"] / "model.pth").is_file()
+    assert entry["id"] == "PHNN (SMALL)"
     assert "submissions" in entry["path"] and str(tmp_path) not in (output / "leaderboard.json").read_text()
 
     (output / "js" / "package.json").write_text('{"type": "module"}')

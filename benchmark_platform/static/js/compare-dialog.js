@@ -35,6 +35,12 @@ function fillSelect(select, values, value, labels = {}) {
   select.value = value;
 }
 
+// Name of a run: its method, with the run id if another run of the group shares it.
+function runLabel(e) {
+  if (!e.method) return e.id;
+  return group.some((x) => x !== e && x.method === e.method) ? `${e.method} (${e.id})` : e.method;
+}
+
 // Switch to a system and track, starting with its two most recent runs.
 function setGroup(system, track) {
   group = entries.filter((e) => e.system === system && e.track === track);
@@ -82,7 +88,7 @@ function renderLegend(series) {
 function renderCharts() {
   const metrics = groupMetrics().filter((key) => !hiddenMetrics.has(key));
   const series = group.filter((e) => selected.has(e.id))
-    .map((e) => ({ label: e.id, slot: selected.get(e.id), diverged: e.diverged, metrics: e.metrics }));
+    .map((e) => ({ label: runLabel(e), slot: selected.get(e.id), diverged: e.diverged, metrics: e.metrics }));
 
   let message = '';
   if (!entries.length) message = 'There are no results to compare yet.';
@@ -108,7 +114,7 @@ function render() {
   const full = selected.size >= MAX_COMPARED_RUNS;
   // Most recent first, so that the default selection is in view.
   ui.runs.innerHTML = [...group].reverse().map((e) =>
-    checkbox(e.id, e.diverged ? `${e.id} (diverged)` : e.id, selected.has(e.id), full && !selected.has(e.id))).join('');
+    checkbox(e.id, e.diverged ? `${runLabel(e)} (diverged)` : runLabel(e), selected.has(e.id), full && !selected.has(e.id))).join('');
   setText(ui.runsNote, full && group.length > selected.size
     ? `At most ${MAX_COMPARED_RUNS} runs can be compared. Untick one to choose another.` : '');
   ui.metrics.innerHTML = groupMetrics().map((key) =>

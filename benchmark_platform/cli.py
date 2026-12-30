@@ -121,7 +121,7 @@ def main(argv=None) -> None:
     p.set_defaults(run_command=examples)
 
     p = commands.add_parser("export", help="write the leaderboard submission of a run")
-    p.add_argument("run", help="ID in the results table, such as run_1")
+    p.add_argument("run", help="run ID, such as run_1: point at the method in the results table to see it")
     p.add_argument("--method", required=True)
     p.add_argument("--author", required=True)
     p.add_argument("--description", default="")

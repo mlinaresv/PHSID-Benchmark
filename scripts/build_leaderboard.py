@@ -13,7 +13,7 @@ import json
 import shutil
 from pathlib import Path
 
-from benchmark_platform.leaderboard import INFO_FILE, LeaderboardError, load_submission
+from benchmark_platform.leaderboard import INFO_FILE, LeaderboardError, display_name, load_submission
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "benchmark_platform" / "static"
@@ -33,7 +33,7 @@ def build(submissions: Path, output: Path) -> list[dict]:
             continue
         path = "submissions/" + "/".join(folder.parts[-3:])
         shutil.copytree(folder, output / path)
-        entries.append({"id": info["method"], "path": path, "diverged": False,
+        entries.append({"id": display_name(info["method"]), "path": path, "diverged": False,
                         **{k: info[k] for k in ("author", "description", "link", "system", "track", "metrics")}})
 
     site = ROOT / "leaderboard" / "site"

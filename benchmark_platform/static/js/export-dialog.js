@@ -65,7 +65,8 @@ export function initExportDialog() {
 // Open the dialog for one entry of the results table.
 export function openExport(chosen) {
   entry = chosen;
-  ui.run.textContent = [entry.id, entry.system, TRACK_LABELS[entry.track] || entry.track].join(' · ');
+  ui.run.textContent = [entry.method, entry.id, entry.system, TRACK_LABELS[entry.track] || entry.track].filter(Boolean).join(' · ');
+  ui.method.value = entry.method || '';
   showMessage('', false);
   ui.dialog.showModal();
 }

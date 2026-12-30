@@ -39,6 +39,7 @@ function toEntry(id, entry) {
   const e = entry || {};
   return {
     id,
+    method: e.method ? String(e.method) : '',
     system: e.system !== undefined ? String(e.system) : '',
     track: e.track !== undefined ? String(e.track) : '',
     submissionId: e.submission_id ? String(e.submission_id) : '',
@@ -113,10 +114,9 @@ function renderMetricOptions(keys) {
 // Table rendering
 // ---------------------------------------------------------------
 
-// Tooltip text for the ID cell, built from the entry's metadata.
-function metadataTooltip(metadata) {
-  if (!Object.keys(metadata).length) return '';
-  const text = Object.entries(metadata)
+// Tooltip text for the method cell: the run id and the entry's metadata.
+function runTooltip(id, metadata) {
+  const text = Object.entries({ run: id, ...metadata })
     .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(', ') : v}`)
     .join('\n');
   return escapeHtml(text);
@@ -167,16 +167,15 @@ function renderTable(entries, columns) {
 
   // Header row.
   let html = '<div class="bm-table-wrap"><table class="bm-table"><thead><tr>';
-  html += '<th>ID</th><th>System</th><th>Track</th>';
+  html += '<th>Method</th><th>System</th><th>Track</th>';
   [...scalarCols, ...perDimCols].forEach((key) => {
     html += `<th>${escapeHtml(metricLabel(key))}</th>`;
   });
   html += '<th>Files</th><th>Training</th><th>Hyperparameters</th><th>Leaderboard</th></tr></thead><tbody>';
 
   // One row per entry.
-  entries.forEach(({ id, system, track, submissionId, diverged, metrics, metadata }) => {
-    const title = metadataTooltip(metadata);
-    html += `<tr><td class="bm-table__id" ${title ? `title="${title}"` : ''}>${escapeHtml(id)}${diverged ? ' (diverged)' : ''}</td>`;
+  entries.forEach(({ id, method, system, track, submissionId, diverged, metrics, metadata }) => {
+    html += `<tr><td class="bm-table__id" title="${runTooltip(id, metadata)}">${escapeHtml(method || id)}${diverged ? ' (diverged)' : ''}</td>`;
     html += `<td>${system ? escapeHtml(system) : '—'}</td>`;
     html += `<td>${track ? escapeHtml(TRACK_LABELS[track] || track) : '—'}</td>`;
 

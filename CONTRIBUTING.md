@@ -9,7 +9,8 @@
    `leaderboard` folder there and commit it.
 5. Open a pull request. Change nothing outside the submission folder.
 
-From a clone of your fork, this command replaces steps 2 and 4. Commit the result:
+From a clone of your fork, this command replaces steps 2 and 4. Point at the method in the results table to see
+the ID of the run. Commit the result:
 
 ```bash
 phs-benchmark export run_1 --method "My method" --author "My name" --link https://...

@@ -225,8 +225,9 @@ function drawBarPanel(panel, series, key) {
       }, g);
     }
     el('text', { class: 'compare__value', x: mid, y: (isMissing(v) ? bottom : y(v)) - 6, 'text-anchor': 'middle' }, g, isMissing(v) ? '—' : fmtLoss(v));
-    const name = s.label.length > 8 ? `${s.label.slice(0, 7)}…` : s.label;
-    el('text', { class: 'loss-chart__tick', x: mid, y: bottom + 17, 'text-anchor': 'middle' }, g, name);
+    // A name that does not fit is replaced by the marker of the run in the legend.
+    if (s.label.length > 8) drawMarker(g, s.slot, mid, bottom + 13);
+    else el('text', { class: 'loss-chart__tick', x: mid, y: bottom + 17, 'text-anchor': 'middle' }, g, s.label);
 
     const hit = el('rect', { x: mid - slotW / 2, y: 0, width: slotW, height: BAR_HEIGHT, fill: 'transparent' }, g);
     hit.addEventListener('pointerenter', () => {

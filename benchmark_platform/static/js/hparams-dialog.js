@@ -78,11 +78,11 @@ export function initHparamsDialog() {
 }
 
 // Open the dialog for one entry of a table. `url` is the address of its YAML file.
-export async function openHparams({ id, system, track }, url) {
+export async function openHparams({ id, method, system, track }, url) {
   requestId += 1;
   const request = requestId;
 
-  ui.run.textContent = [id, system, TRACK_LABELS[track] || track].filter(Boolean).join(' · ');
+  ui.run.textContent = [method, id, system, TRACK_LABELS[track] || track].filter(Boolean).join(' · ');
   showMessage('Loading hyperparameters…');
   if (!ui.dialog.open) ui.dialog.showModal();
 

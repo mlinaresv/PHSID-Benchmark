@@ -213,6 +213,15 @@ def _has_history(run):
     return bool(_SUBMISSION_ID_RE.fullmatch(sid)) and (Path(UPLOAD_FOLDER) / sid / HISTORY_FILE).is_file()
 
 
+def _with_method(run):
+    """The run with the name of its method, if its script gives one."""
+    from benchmark_platform.leaderboard import script_method
+
+    scripts = sorted((Path(UPLOAD_FOLDER) / run["submission_id"]).glob("*.py"))
+    method = script_method(scripts[0]) if scripts else None
+    return {**run, "method": method} if method else run
+
+
 @app.route("/results")
 def results():
     """The metrics of the runs made on this computer: those that still have their
@@ -221,7 +230,7 @@ def results():
     runs = {}
     if path.is_file():
         with open(path) as f:
-            runs = {run_id: run for run_id, run in json.load(f).items() if _has_history(run)}
+            runs = {run_id: _with_method(run) for run_id, run in json.load(f).items() if _has_history(run)}
     if not runs:
         return jsonify({"error": "There are no results yet."}), 404
     # Not jsonify, which would sort the runs by name (run_10 before run_2).

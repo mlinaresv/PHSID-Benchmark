@@ -116,6 +116,26 @@ def test_results_lists_only_runs_with_a_training_history(client, tmp_path, monke
     assert list(json.loads(client.get("/results").data).items()) == list(own.items())
 
 
+def test_results_name_the_method_of_the_script(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(app_module, "RESULTS_DIR", tmp_path)
+    monkeypatch.setattr(app_module, "UPLOAD_FOLDER", tmp_path / "submissions")
+    examples = paths.EXAMPLES_DIR
+    scripts = {name.upper(): (examples / name / "train.py").read_text(encoding="utf-8")
+               for name in ("iso-phnn", "phnn-sindy-kan", "gp-phs")}
+    scripts["MY METHOD"] = "# Licence\n'''my method submission.'''"
+    unnamed = ["import torch", '"""A model."""', '"""<b> submission"""', ""]
+    runs = {}
+    for i, script in enumerate([*scripts.values(), *unnamed]):
+        folder = tmp_path / "submissions" / f"{i:032x}"
+        folder.mkdir(parents=True)
+        (folder / app_module.HISTORY_FILE).write_text("{}")
+        (folder / "train.py").write_text(script, encoding="utf-8")
+        runs[f"run_{i}"] = {"submission_id": folder.name}
+    (tmp_path / paths.RESULTS_FILE).write_text(json.dumps(runs))
+    methods = [run.get("method") for run in json.loads(client.get("/results").data).values()]
+    assert methods == [*scripts, *[None] * len(unnamed)]
+
+
 def test_data_id_depends_on_the_data_and_not_on_the_path(tmp_path):
     job = paths.dataset_job("mass_spring", "test")
     assert dataset_id(job) == paths.reference_data_id("mass_spring", "test")

@@ -69,6 +69,9 @@ track, `trajectory` (the states). `hparams` is your YAML file as a dictionary.
 | `model.R(x)` | `(B, n, n)` | passivity and power metrics |
 | `model.initial_state(u, y)` | `(B, 100, m), (B, 100, p) -> (B, n)` | a good start on the `io` track |
 
+Start the script with a line such as `"""My-Method submission: what it does.` The results table shows that
+name in capitals; without it, it shows the ID of the run.
+
 Define the model class in the same file, since it is loaded again from there. `examples/train.py` is a
 short complete method. `examples/iso-phnn`, `examples/phnn-sindy-kan` and `examples/gp-phs` are larger
 ones for the `ios` track. The last two need `pip install "phs-benchmark[kan]"` and

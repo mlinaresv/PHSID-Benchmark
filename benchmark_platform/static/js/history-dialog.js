@@ -68,11 +68,11 @@ function showHistory({ steps, total_steps: total }) {
 }
 
 // Open the dialog for one entry of the results table.
-export async function openHistory({ id, submissionId, system, track }) {
+export async function openHistory({ id, method, submissionId, system, track }) {
   requestId += 1;
   const request = requestId;
 
-  ui.run.textContent = [id, system, TRACK_LABELS[track] || track].filter(Boolean).join(' · ');
+  ui.run.textContent = [method, id, system, TRACK_LABELS[track] || track].filter(Boolean).join(' · ');
   showMessage('Loading training history…');
   if (!ui.dialog.open) ui.dialog.showModal();
 

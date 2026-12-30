@@ -150,6 +150,14 @@ def test_runs_are_limited_and_keep_their_color(node):
     assert dict(replaced["legend"])["r5"] == colors["r7"]
 
 
+def test_runs_are_named_by_method(node):
+    runs = [{**entry(f"r{i}"), "method": m} for i, m in enumerate(("GP-PHS", "GP-PHS", "ISO-PHNN"), 1)]
+    [state] = open_dialog(node, entries=runs)
+    assert [name for name, _ in state["legend"]] == ["GP-PHS (r2)", "ISO-PHNN"]
+    assert "GP-PHS (r1)" in state["runs"]
+    assert ticked(state) == ["r3", "r2"]
+
+
 def test_messages_for_too_few_runs_or_metrics(node):
     start, two_metrics, one_run = open_dialog(
         node, ["metrics", "sim_rmse", False], ["runs", "r7", False], system="a", track="ios")

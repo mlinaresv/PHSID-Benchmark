@@ -138,6 +138,14 @@ def test_only_runs_with_a_submission_offer_their_history_and_hyperparameters(tab
     assert "data-hparams" not in next(r for r in rows if "run_2" in r)
 
 
+def test_the_method_is_shown_instead_of_the_run_id(tab):
+    [state] = tab({"run_1": {**RESULTS["run_1"], "method": "GP-PHS"}, "run_2": RESULTS["run_2"]})
+    assert "<th>Method</th>" in state["table"]
+    assert ">GP-PHS<" in state["table"] and ">run_1<" not in state["table"]
+    assert 'title="run: run_1' in state["table"]
+    assert ">run_2<" in state["table"]  # its script does not name a method
+
+
 def test_names_cannot_leave_their_attribute(tab):
     results = {"run_1": {**RESULTS["run_1"], "submission_id": '" onclick="x', "system": "a"}}
     [state] = tab(results)
