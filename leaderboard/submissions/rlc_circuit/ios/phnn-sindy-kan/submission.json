@@ -6,13 +6,14 @@
   "system": "rlc_circuit",
   "track": "ios",
   "metrics": {
-    "sim_rmse": 0.3419174253940582,
+    "sim_rmse": 0.009099929593503475,
     "passivity_violation": 0.0,
-    "power_balance_residual": 0.0005071469931863248,
-    "state_rmse": 0.03290427103638649,
-    "hamiltonian_error": 2.705594062805176
+    "power_balance_residual": 0.0007677307003177702,
+    "state_rmse": 0.0009533234988339245,
+    "hamiltonian_error": 0.008831196464598179
   },
   "benchmark_version": "1",
   "test_data_id": "debe71f497df7b72",
-  "train_data_id": "358639a8294d538e"
+  "train_data_id": "358639a8294d538e",
+  "submitted_at": "2026-12-30T12:52:21+00:00"
 }

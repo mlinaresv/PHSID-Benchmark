@@ -1,8 +1,11 @@
+# Trial 5 on rlc_circuit. Hypothesis: A spurious coupling of 11 % in J - R was still fading: four times the steps.
+# Changed: seed, J, weight_decay, grad_H, learning_rate, epochs.
+#
 # Hyperparameters for examples/iso-phnn/train.py. Upload both files in the app.
 # Every key is required. Write small numbers as 0.001 or 1.0e-3: YAML reads 1e-3 as text.
 # Changed from the example to be comparable with the other method.
 
-seed: 0
+seed: 4
 
 # Scaling, fitted on the training data
 # With normalize_x the learned J and R are not a port-Hamiltonian structure in physical
@@ -16,18 +19,18 @@ normalize_xdot: false   # state derivatives, standardized
 # Model
 hidden_dim: 32          # width of every network
 depth: 3                # hidden layers of every network
-J: default              # linear, default, default_kan, sigmoid
+J: linear              # linear, default, default_kan, sigmoid
 R: linear              # linear, quadratic, default, default_kan, sigmoid
-grad_H: gradient        # linear, gradient, gradient_positive, gradient_kan, gradient_kan_positive
+grad_H: linear        # linear, gradient, gradient_positive, gradient_kan, gradient_kan_positive
 G: linear                  # linear, mlp, kan
 G_known: [[0.0], [1.0]] # fixed input matrix, used instead of G; null to learn it
 
 # Optimization
-epochs: 66            # passes over the training data
+epochs: 264            # passes over the training data
 batch_size: 4096
-learning_rate: 0.002    # peak value, reached after the warmup; then decays to zero (cosine)
+learning_rate: 0.05    # peak value, reached after the warmup; then decays to zero (cosine)
 warmup_fraction: 0.1    # share of the steps in which the learning rate rises from zero
-weight_decay: 0.01      # not applied to the constant and linear parametrizations
+weight_decay: 0.0      # not applied to the constant and linear parametrizations
 
 # Loss: derivative error + output_weight * output error
 loss_fn: normalized_mse # normalized_mse or mse

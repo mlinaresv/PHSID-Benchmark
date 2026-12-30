@@ -6,13 +6,14 @@
   "system": "pendulum",
   "track": "ios",
   "metrics": {
-    "sim_rmse": 1.7126883268356323,
-    "passivity_violation": 3.4300201150472276e-06,
-    "power_balance_residual": 0.00013487684191204607,
-    "state_rmse": 1.8370859622955322,
-    "hamiltonian_error": 2.649301290512085
+    "sim_rmse": 1.5518921613693237,
+    "passivity_violation": 2.3494719698646804e-06,
+    "power_balance_residual": 0.00015807423915248364,
+    "state_rmse": 1.6625717878341675,
+    "hamiltonian_error": 2.0013065338134766
   },
   "benchmark_version": "1",
   "test_data_id": "2d2b28840192275a",
-  "train_data_id": "9f8f2a0db506422d"
+  "train_data_id": "9f8f2a0db506422d",
+  "submitted_at": "2026-12-30T10:48:43+00:00"
 }

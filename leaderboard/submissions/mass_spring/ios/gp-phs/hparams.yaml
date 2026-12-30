@@ -1,10 +1,13 @@
+# Trial 4 on mass_spring. Hypothesis: Low noise and long lengthscales together, with twice the points.
+# Changed: steps, derivative_noise, initial_lengthscale, num_points.
+#
 # Hyperparameters for examples/gp-phs/train.py. Upload both files in the app.
 # Every key is required. Write large and small numbers as 1.0e+8 or 0.01: YAML reads 1e8 as text.
 
 seed: 0                 # only sets the first of the chosen samples
 
 # Data
-num_points: 200         # training samples used by the GP, spread over the visited states;
+num_points: 400         # training samples used by the GP, spread over the visited states;
                         # the time per step grows with the cube of this
 
 # Prior knowledge, right for the mass spring, pendulum and RLC circuit
@@ -16,12 +19,12 @@ JR_trainable: [[false, false], [false, true]]   # entries of J - R that are lear
 # is arbitrary, and so are the output, power balance and Hamiltonian scores.
 
 # Initial values of the Gaussian process
-initial_lengthscale: 0.5   # relative to the range of each state
-derivative_noise: 0.01     # standard deviation, relative to that of the state derivatives
+initial_lengthscale: 2.0   # relative to the range of each state
+derivative_noise: 0.001     # standard deviation, relative to that of the state derivatives
 function_noise: 1.0e+8     # variance; keep it huge, because the Hamiltonian is not measured
 
 # Optimization
-steps: 300              # number of optimizer steps, each on all the chosen samples
+steps: 1000              # number of optimizer steps, each on all the chosen samples
 learning_rate: 0.05
 
 # Logging

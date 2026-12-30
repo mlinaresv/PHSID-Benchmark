@@ -1,3 +1,6 @@
+# Trial 1 on rlc_circuit. Hypothesis: The lengthscales were still moving far from their final values.
+# Changed: steps, learning_rate.
+#
 # Hyperparameters for examples/gp-phs/train.py. Upload both files in the app.
 # Every key is required. Write large and small numbers as 1.0e+8 or 0.01: YAML reads 1e8 as text.
 
@@ -21,8 +24,8 @@ derivative_noise: 0.01     # standard deviation, relative to that of the state d
 function_noise: 1.0e+8     # variance; keep it huge, because the Hamiltonian is not measured
 
 # Optimization
-steps: 300              # number of optimizer steps, each on all the chosen samples
-learning_rate: 0.05
+steps: 1000              # number of optimizer steps, each on all the chosen samples
+learning_rate: 0.1
 
 # Logging
 log_every: 25           # steps between lines printed to the console

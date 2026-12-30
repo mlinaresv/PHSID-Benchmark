@@ -1,3 +1,6 @@
+# Trial 5 on rlc_circuit. Hypothesis: The penalties still shrink the damping (2.486 instead of 2.5): ten times weaker.
+# Changed: lam1, lam2, lib_H, lib_J, learning_rate.
+#
 # Hyperparameters for examples/phnn-sindy-kan/train.py. Upload both files in the app.
 # Every key is required. Write small numbers as 0.002 or 2.0e-3: YAML reads 2e-3 as text.
 
@@ -10,8 +13,8 @@ sg_window: 11           # samples (odd) in the filter that computes state deriva
 sg_polyorder: 3
 
 # Model
-lib_H: poly4            # terms of the Hamiltonian, per state: poly1 to poly4
-lib_J: poly2            # terms of the interconnection matrix J
+lib_H: poly2            # terms of the Hamiltonian, per state: poly1 to poly4
+lib_J: const            # terms of the interconnection matrix J
 grid: 5                 # spline intervals of the KAN layers
 k: 3                    # spline order
 grid_pad: 0.15          # margin around the data covered by the splines, relative to its range
@@ -22,7 +25,7 @@ B_known: [[0.0], [1.0]]
 # Optimization
 epochs: 8000            # number of optimizer steps, each on one random batch
 batch_size: 4096
-learning_rate: 0.002    # decays to 1/20 of this over the run (cosine)
+learning_rate: 0.01    # decays to 1/20 of this over the run (cosine)
 grid_update_at: [60, 300, 900]   # steps at which the spline grids are refitted to the data
 
 # Loss weights
@@ -30,8 +33,8 @@ lambda_output: 1.0      # output error, relative to the derivative error
 lam_kan: 1.0            # spline model
 lam_S: 1.0              # polynomials fitted to the splines
 lam_L: 1.0              # free polynomial coefficients (the final model)
-lam1: 0.005             # sparsity of the final coefficients
-lam2: 0.05              # pulls the final coefficients towards the fitted polynomials
+lam1: 0.00001             # sparsity of the final coefficients
+lam2: 0.0005              # pulls the final coefficients towards the fitted polynomials
 lam_reg: 0.0            # sparsity of the splines
 
 # Logging
