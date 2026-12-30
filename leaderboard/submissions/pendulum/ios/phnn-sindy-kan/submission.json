@@ -1,0 +1,18 @@
+{
+  "method": "PHNN-SINDY-KAN",
+  "author": "M. Linares",
+  "description": "Input matrix given a priori: [[0], [1]].",
+  "link": "",
+  "system": "pendulum",
+  "track": "ios",
+  "metrics": {
+    "sim_rmse": 1.7126883268356323,
+    "passivity_violation": 3.4300201150472276e-06,
+    "power_balance_residual": 0.00013487684191204607,
+    "state_rmse": 1.8370859622955322,
+    "hamiltonian_error": 2.649301290512085
+  },
+  "benchmark_version": "1",
+  "test_data_id": "2d2b28840192275a",
+  "train_data_id": "9f8f2a0db506422d"
+}

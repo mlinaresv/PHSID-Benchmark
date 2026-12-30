@@ -1,0 +1,28 @@
+# Hyperparameters for examples/gp-phs/train.py. Upload both files in the app.
+# Every key is required. Write large and small numbers as 1.0e+8 or 0.01: YAML reads 1e8 as text.
+
+seed: 0                 # only sets the first of the chosen samples
+
+# Data
+num_points: 200         # training samples used by the GP, spread over the visited states;
+                        # the time per step grows with the cube of this
+
+# Prior knowledge, right for the mass spring, pendulum and RLC circuit
+B_known: [[0.0], [1.0]]                         # input matrix: a row per state, a column per input;
+                                                # null learns it, starting from zero
+JR_initial: [[0.0, 1.0], [-1.0, -0.1]]          # J - R: fixed entries, and initial values of the rest
+JR_trainable: [[false, false], [false, true]]   # entries of J - R that are learned: the damping
+# Fix at least one entry that is not zero. If all are learned, the scale of the Hamiltonian
+# is arbitrary, and so are the output, power balance and Hamiltonian scores.
+
+# Initial values of the Gaussian process
+initial_lengthscale: 0.5   # relative to the range of each state
+derivative_noise: 0.01     # standard deviation, relative to that of the state derivatives
+function_noise: 1.0e+8     # variance; keep it huge, because the Hamiltonian is not measured
+
+# Optimization
+steps: 300              # number of optimizer steps, each on all the chosen samples
+learning_rate: 0.05
+
+# Logging
+log_every: 25           # steps between lines printed to the console

@@ -1,0 +1,39 @@
+# Hyperparameters for examples/phnn-sindy-kan/train.py. Upload both files in the app.
+# Every key is required. Write small numbers as 0.002 or 2.0e-3: YAML reads 2e-3 as text.
+
+seed: 0
+
+# Data
+val_fraction: 0.15      # share of the training trajectories held out to pick the best model
+sg_window: 11           # samples (odd) in the filter that computes state derivatives;
+                        # use a longer window for noisy data
+sg_polyorder: 3
+
+# Model
+lib_H: poly4            # terms of the Hamiltonian, per state: poly1 to poly4
+lib_J: poly2            # terms of the interconnection matrix J
+grid: 5                 # spline intervals of the KAN layers
+k: 3                    # spline order
+grid_pad: 0.15          # margin around the data covered by the splines, relative to its range
+# Input matrix B, one row per state and one column per input. This is prior knowledge:
+# [[0], [1]] is right for the mass spring, pendulum and RLC circuit. Use null to learn B.
+B_known: [[0.0], [1.0]]
+
+# Optimization
+epochs: 8000            # number of optimizer steps, each on one random batch
+batch_size: 4096
+learning_rate: 0.002    # decays to 1/20 of this over the run (cosine)
+grid_update_at: [60, 300, 900]   # steps at which the spline grids are refitted to the data
+
+# Loss weights
+lambda_output: 1.0      # output error, relative to the derivative error
+lam_kan: 1.0            # spline model
+lam_S: 1.0              # polynomials fitted to the splines
+lam_L: 1.0              # free polynomial coefficients (the final model)
+lam1: 0.005             # sparsity of the final coefficients
+lam2: 0.05              # pulls the final coefficients towards the fitted polynomials
+lam_reg: 0.0            # sparsity of the splines
+
+# Logging
+val_every: 50           # steps between validations
+log_every: 250          # steps between lines printed to the console

@@ -1,0 +1,18 @@
+{
+  "method": "GP-PHS",
+  "author": "M. Linares",
+  "description": "Input matrix given a priori: [[0], [1]].",
+  "link": "",
+  "system": "mass_spring",
+  "track": "ios",
+  "metrics": {
+    "sim_rmse": 0.0024513667449355125,
+    "passivity_violation": 3.5576088066591183e-06,
+    "power_balance_residual": 7.050404383335263e-05,
+    "state_rmse": 0.0025699713733047247,
+    "hamiltonian_error": 0.0018678588094189763
+  },
+  "benchmark_version": "1",
+  "test_data_id": "e283be4b359d06f4",
+  "train_data_id": "d4395a1313d8bcda"
+}
