@@ -1,0 +1,18 @@
+{
+  "method": "GP-PHS",
+  "author": "M. Linares",
+  "description": "Input matrix given a priori: [[0], [1]].",
+  "link": "",
+  "system": "rlc_circuit",
+  "track": "ios",
+  "metrics": {
+    "sim_rmse": 0.014154880307614803,
+    "passivity_violation": 3.548211680026725e-07,
+    "power_balance_residual": 0.000835673650726676,
+    "state_rmse": 0.0013480405323207378,
+    "hamiltonian_error": 0.013800800777971745
+  },
+  "benchmark_version": "1",
+  "test_data_id": "debe71f497df7b72",
+  "train_data_id": "358639a8294d538e"
+}

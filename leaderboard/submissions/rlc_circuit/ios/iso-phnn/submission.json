@@ -1,0 +1,18 @@
+{
+  "method": "ISO-PHNN",
+  "author": "M. Linares",
+  "description": "Input matrix given a priori: [[0], [1]].",
+  "link": "",
+  "system": "rlc_circuit",
+  "track": "ios",
+  "metrics": {
+    "sim_rmse": 0.0636935606598854,
+    "passivity_violation": 9.266609879432508e-08,
+    "power_balance_residual": 0.0012567242374643683,
+    "state_rmse": 0.0064714569598436356,
+    "hamiltonian_error": 0.5637022256851196
+  },
+  "benchmark_version": "1",
+  "test_data_id": "debe71f497df7b72",
+  "train_data_id": "358639a8294d538e"
+}

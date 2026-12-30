@@ -1,0 +1,37 @@
+# Hyperparameters for examples/iso-phnn/train.py. Upload both files in the app.
+# Every key is required. Write small numbers as 0.001 or 1.0e-3: YAML reads 1e-3 as text.
+# Changed from the example to be comparable with the other method.
+
+seed: 0
+
+# Scaling, fitted on the training data
+# With normalize_x the learned J and R are not a port-Hamiltonian structure in physical
+# units, so read the power balance, passivity and Hamiltonian scores with care (the state
+# error is unaffected). Set all four to false to get the exact structure.
+normalize_x: false       # states, min-max to [-1, 1]
+normalize_u: false      # inputs, standardized
+normalize_y: false      # outputs, standardized
+normalize_xdot: false   # state derivatives, standardized
+
+# Model
+hidden_dim: 32          # width of every network
+depth: 3                # hidden layers of every network
+J: default              # linear, default, default_kan, sigmoid
+R: linear              # linear, quadratic, default, default_kan, sigmoid
+grad_H: gradient        # linear, gradient, gradient_positive, gradient_kan, gradient_kan_positive
+G: linear                  # linear, mlp, kan
+G_known: [[0.0], [1.0]] # fixed input matrix, used instead of G; null to learn it
+
+# Optimization
+epochs: 163            # passes over the training data
+batch_size: 4096
+learning_rate: 0.002    # peak value, reached after the warmup; then decays to zero (cosine)
+warmup_fraction: 0.1    # share of the steps in which the learning rate rises from zero
+weight_decay: 0.01      # not applied to the constant and linear parametrizations
+
+# Loss: derivative error + output_weight * output error
+loss_fn: normalized_mse # normalized_mse or mse
+output_weight: 1.0
+
+# Logging
+log_every: 50           # epochs between lines printed to the console
